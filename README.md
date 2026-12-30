@@ -21,7 +21,7 @@
 
 | 页面 | 目录 | 说明 | 文件数 | 大小（发布产物） |
 |---|---|---|---:|---:|
-| 入口导航 | `index.html` | 首页实时立体动效卡片（晶胞 / CH₄ / 3D 周期表 / 思维导图）+ 友情链接 + 访问线路 + 深浅切换 + 整页缩放 `− 100% ＋` | 1 | 46,055 B |
+| 入口导航 | `index.html` | 首页实时立体动效卡片（晶胞 / CH₄ / 3D 周期表 / 思维导图）+ 友情链接 + 访问线路 + 深浅切换 + 整页缩放 `− 100% ＋` | 1 | 46,067 B |
 | 晶体结构 | `crystal-lab/` | 立体 / 线稿 · 17 种晶体 · 数据驱动 | 6 | 715,118 B |
 | 三维分子 | `molecule/` | 离线 3D · 52 个分子 · 可测键长键角 | 62 | 405,155 B |
 | 元素周期表 | `ptable/` | 118 种元素 · 分类 / 相态 / 电子排布 | 3 | 228,891 B |
@@ -100,13 +100,13 @@ E:\key project-fork1\EduDesk\.venv\Scripts\python.exe -m http.server 8080
 | 线路 | 根地址 |
 |---|---|
 | 主站 · GitHub Pages | `https://beyose.github.io/edudesk-open/` |
-| 镜像 · jsDelivr Fastly | `https://fastly.jsdelivr.net/gh/beyose/edudesk-open@main/` |
 | 镜像 · jsDelivr Gcore | `https://gcore.jsdelivr.net/gh/beyose/edudesk-open@main/` |
 | 镜像 · jsDelivr TestingCF | `https://testingcf.jsdelivr.net/gh/beyose/edudesk-open@main/` |
+| 镜像 · jsDelivr Fastly（备用） | `https://fastly.jsdelivr.net/gh/beyose/edudesk-open@main/` |
 
 - 主站与镜像内容一致；`index.html` 的「访问线路」区块自动标出当前所在线路，可整行复制发给同事/学生。
 - GitHub 账号为 **beyose**（本地仓库 remote 用干净地址 `https://github.com/beyose/edudesk-open.git`，不保存 token）。
-- 2026-12-30 本机（广州）实测：`github.com` / `api.github.com` 可直连；`cdn.jsdelivr.net` 连接被重置，`fastly` / `gcore` / `testingcf` 可用。
+- 2026-12-30 本机（广州）实测：`github.com` / `api.github.com` 可直连（`git push` 到 github.com:443 偶发超时，此时改用 GitHub Git Data API 推送）；`cdn.jsdelivr.net` 连接被重置；`gcore` / `testingcf` 200 可用；`fastly` 晚些时候会 301 到 `raw.githubusercontent.com`（本机被重置），故入口线路与文档均把 Gcore / TestingCF 排在前面。
 
 ## 维护约定
 
