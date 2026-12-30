@@ -23,9 +23,13 @@
   'use strict';
 
   /* 设备形态与视口基准（对齐 APK DemoActivity.desiredDesktopVw + Catalog.tabletDesktopVw）
-   * 手机：viewport width=1240；平板横屏：物理宽÷2（落在 1240..2000 才注入，MatePad 2800→1400）；
-   * 平板竖屏 / 更小屏：不注入，走页面自身响应式；二者根 zoom 均为 1（由浏览器/APK 宿主缩放）。
-   * 桌面：不触屏且系统非移动端，保留 CSS zoom 0.8（桌面浏览器忽略 meta viewport）。 */
+   * 手机：viewport width=1240，根 zoom=1；
+   * 平板横屏：
+   *   · 浏览器已给到足够宽视口（如华为浏览器网页缩放 80% → innerWidth=1400）时根 zoom=1；
+   *   · 否则（网页缩放 100% → innerWidth=1120，华为浏览器 ArkWeb 忽略 viewport meta 的 width）
+   *     不依赖 meta，改用根 CSS zoom 0.8 + html.web-tablet（web-shell.css 里补周期表两栏兜底）；
+   * 平板竖屏 / 更小屏：不注入，走页面自身响应式，根 zoom=1；
+   * 桌面：保留 CSS zoom 0.8（桌面浏览器忽略 meta viewport）。 */
   var viewportInfo = (function () {
     try {
       var ua = navigator.userAgent || '';
@@ -40,24 +44,31 @@
       var plat = navigator.platform || '';
       var winDesktop = /^Win/i.test(plat) && !/OpenHarmony|HarmonyOS|Android|ArkWeb|HuaweiBrowser/i.test(ua);
       var isTablet = !isPhone && coarse && shortSide >= 600 && !winDesktop;
-      var vw = 0;
-      if (isPhone) vw = 1240;
-      else if (isTablet && sw > sh) {
+      var innerW = window.innerWidth || sw;
+      var landscape = isTablet && sw > sh;
+      // 目标布局宽（与 APK 平板 0.8 基准一致，MatePad 2800px → 1400）
+      var want = 0;
+      if (landscape) {
         var cand = Math.round(sw * (window.devicePixelRatio || 1) / 2);
-        if (cand >= 1240 && cand <= 2000) vw = cand;
+        if (cand >= 1240 && cand <= 2000) want = cand;
       }
-      return { phone: isPhone, tablet: isTablet, vw: vw };
+      // 华为浏览器 ArkWeb 在平板横屏忽略 viewport meta（实测静态 width=1400 仍 innerWidth=1120），
+      // 所以平板横屏不改 meta：视口本身已够宽（浏览器缩放 80% → 1400）时 zoom=1；
+      // 视口为 1120 时用 CSS zoom 0.8，并给 html 加 web-tablet 供页面断点兜底。
+      var tabletCssZoom = landscape && want > 0 && innerW < 1240;
+      var vw = isPhone ? 1240 : (landscape && want > 0 ? want : 0);
+      return { phone: isPhone, tablet: isTablet, vw: vw, want: want, tabletCssZoom: tabletCssZoom, innerW: innerW };
     } catch (e) {
-      return { phone: false, tablet: false, vw: 0 };
+      return { phone: false, tablet: false, vw: 0, want: 0, tabletCssZoom: false, innerW: 0 };
     }
   })();
   var isPhone = viewportInfo.phone;
   var isTablet = viewportInfo.tablet;
-  var metaVw = viewportInfo.vw;
-  var usesMetaViewport = isPhone || isTablet;
-  var BASE_ZOOM = usesMetaViewport ? 1 : 0.8;
-  if (usesMetaViewport) {
-    var rootEl = document.documentElement;
+  var tabletCssZoom = viewportInfo.tabletCssZoom;
+  var metaVw = isPhone ? viewportInfo.vw : 0;
+  var BASE_ZOOM = (isPhone || (isTablet && !tabletCssZoom)) ? 1 : 0.8;
+  var rootEl = document.documentElement;
+  if (isPhone) {
     rootEl.classList.add('web-vw');
     rootEl.style.zoom = '1';
     if (metaVw > 0) {
@@ -70,9 +81,24 @@
         (document.head || rootEl).appendChild(mv);
       }
     }
+  } else if (isTablet) {
+    if (tabletCssZoom) {
+      rootEl.classList.add('web-tablet');
+      rootEl.style.zoom = '0.8';
+    } else {
+      rootEl.classList.add('web-vw');
+      rootEl.style.zoom = '1';
+    }
   }
   try {
-    window.__edWebViewport = { phone: isPhone, tablet: isTablet, vw: metaVw };
+    window.__edWebViewport = {
+      phone: isPhone,
+      tablet: isTablet,
+      vw: viewportInfo.vw,
+      want: viewportInfo.want,
+      tabletZoom: tabletCssZoom,
+      innerW: viewportInfo.innerW
+    };
   } catch (e) { /* 忽略 */ }
   var ZOOM_MIN = 100;
   var ZOOM_MAX = 400;
@@ -295,6 +321,8 @@
         phone: isPhone,
         tablet: isTablet,
         viewportVw: metaVw,
+        viewportWant: viewportInfo.want,
+        tabletZoom: tabletCssZoom,
         cssZoom: cssZoom
       };
     }

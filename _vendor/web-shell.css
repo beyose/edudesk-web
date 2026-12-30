@@ -8,15 +8,23 @@
  *       1) 「浅色 / 深色」切换按钮（APK 由手机系统/外壳主题控制，Web 需要页内按钮）；
  *       2) APK 平板「100% = 80% 缩放」基准：
  *          APK 平板横屏把 viewport meta 改成 width=物理宽/2（MatePad 2800px → 1400），由 WebView 整体缩到
- *          约 1120 CSS 宽屏宽（1:0.8）。Web 端在触屏手机 / 平板上直接沿用同一视口方案（见 web-shell.js），
- *          使媒体查询、innerWidth 与布局宽度一致；仅桌面浏览器（meta viewport 不生效）保留根 CSS zoom 0.8。
+ *          约 1120 CSS 宽屏宽（1:0.8）。Web 端触屏手机沿用 viewport width=1240；平板横屏在华为浏览器
+ *          （ArkWeb）实测忽略 viewport meta，因此在网页缩放 100% 时改用根 CSS zoom 0.8 + html.web-tablet，
+ *          并给 1120px 断点的周期表平面布局补两栏兜底；桌面浏览器同样保留根 CSS zoom 0.8。
  *       3) 4 页自带的「全屏显示」按钮按 APK 始终隐藏（不等 apk-shell.js 注入 apk-root 前也先隐藏，避免闪一下）。
  * ========================================================================== */
 
-/* 桌面浏览器：APK 平板演示页 100% 基准 = 0.8 倍（meta viewport 在桌面不生效时的兜底）。
-   屏手机 / 平板走 viewport width=1240 / 物理宽÷2，加 .web-vw 后 zoom 回到 1，由浏览器适屏缩放。 */
+/* 桌面浏览器 / 平板横屏（web-tablet）：APK 平板演示页 100% 基准 = 0.8 倍。
+   触屏手机或平板横屏但浏览器已给到宽视口（如网页缩放 80% → 1400）时加 .web-vw 回到 1。 */
 html { zoom: 0.8; }
 html.web-vw { zoom: 1; }
+
+/* 华为浏览器平板横屏忽略 meta viewport width（innerWidth 停在 1120，正好命中周期表 1120 断点），
+   根 zoom 0.8 等效 1400 布局宽；这里把平面周期表的详情面板恢复成右侧并排两栏。 */
+@media (max-width: 1120px) {
+  html.web-tablet body:not(.view-3d) main { flex-direction: row; }
+  html.web-tablet body:not(.view-3d) .panel { flex: 0 0 232px; max-height: none; }
+}
 
 /* ---------- 深浅切换按钮（与 4 页 .act 按钮同尺寸） ---------- */
 html.light .ed-theme-btn .ico-sun { display: none; }
