@@ -8,7 +8,11 @@
  *     请求宿主缩放；宿主再回调 window.__apkShellZoom(pct) 更新百分比。
  * Web 没有安卓宿主，所以本文件提供：
  *   1) window.EduShell 浏览器桥（pageUi=1、isPhone=0、返回=回首页/历史、整页缩放=CSS zoom）；
- *   2) APK 平板同款基准：100% = 0.8 倍 CSS zoom（整页 100%～400%，步进 5%；切回模型归位 100%）；
+ *   2) APK 平板同款基准：
+ *        · 触屏手机 / 触屏平板横屏：与 APK AssetServer 一致，改 viewport meta 为 width=1240 / 物理宽÷2
+ *          （MatePad 2800px → 1400），根 zoom=1，由浏览器整体适屏缩放（100% = 0.8 倍观感）；
+ *          这样媒体查询与 JS innerWidth 都看到 1400，不会因 CSS zoom 造成「布局 1400、视口 1120」错位；
+ *        · 桌面浏览器（meta viewport 不生效）：保留根 CSS zoom 0.8 作为 100% 基准；
  *   3) 4 页「浅色 / 深色」切换按钮逻辑（localStorage['eduspace.theme']，与 4 页页面脚本同一套键）；
  *   4) 测试钩子 window.__edZoom = { step, reset, setMode, toggle, state }。
  *
@@ -18,24 +22,54 @@
 (function () {
   'use strict';
 
-  /* APK 平板「100%」= 桌面 1400 布局缩到 ~1120 CSS 宽的适屏比例（0.8）
-   * 手机：APK 由宿主把 viewport 改成 width=1240 再整体缩到屏宽；Web 端对触屏手机同样改 viewport meta
-   *       （width=1240、去掉 initial-scale）并把根 zoom 还原为 1，由浏览器完成 1240→屏宽的适屏缩放。 */
-  var isPhone = (function () {
+  /* 设备形态与视口基准（对齐 APK DemoActivity.desiredDesktopVw + Catalog.tabletDesktopVw）
+   * 手机：viewport width=1240；平板横屏：物理宽÷2（落在 1240..2000 才注入，MatePad 2800→1400）；
+   * 平板竖屏 / 更小屏：不注入，走页面自身响应式；二者根 zoom 均为 1（由浏览器/APK 宿主缩放）。
+   * 桌面：不触屏且系统非移动端，保留 CSS zoom 0.8（桌面浏览器忽略 meta viewport）。 */
+  var viewportInfo = (function () {
     try {
       var ua = navigator.userAgent || '';
       var coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
-      var sw = Math.min(screen.width || 0, screen.height || 0);
+      var sw = screen.width || 0;
+      var sh = screen.height || 0;
+      var shortSide = Math.min(sw, sh);
       var tabletUA = /iPad|Tablet/i.test(ua);
-      return !tabletUA && (coarse || /Android|iPhone|iPod|Mobile/i.test(ua)) && sw > 0 && sw < 600;
-    } catch (e) { return false; }
+      var isPhone = !tabletUA && (coarse || /Android|iPhone|iPod|Mobile/i.test(ua)) && shortSide > 0 && shortSide < 600;
+      var isTablet = !isPhone && coarse && shortSide >= 600 && !/Windows NT/i.test(ua);
+      var vw = 0;
+      if (isPhone) vw = 1240;
+      else if (isTablet && sw > sh) {
+        var cand = Math.round(sw * (window.devicePixelRatio || 1) / 2);
+        if (cand >= 1240 && cand <= 2000) vw = cand;
+      }
+      return { phone: isPhone, tablet: isTablet, vw: vw };
+    } catch (e) {
+      return { phone: false, tablet: false, vw: 0 };
+    }
   })();
-  var BASE_ZOOM = isPhone ? 1 : 0.8;
-  if (isPhone) {
-    var mv = document.querySelector('meta[name="viewport"]');
-    if (mv) mv.setAttribute('content', 'width=1240');
-    document.documentElement.style.zoom = '1';
+  var isPhone = viewportInfo.phone;
+  var isTablet = viewportInfo.tablet;
+  var metaVw = viewportInfo.vw;
+  var usesMetaViewport = isPhone || isTablet;
+  var BASE_ZOOM = usesMetaViewport ? 1 : 0.8;
+  if (usesMetaViewport) {
+    var rootEl = document.documentElement;
+    rootEl.classList.add('web-vw');
+    rootEl.style.zoom = '1';
+    if (metaVw > 0) {
+      var mv = document.querySelector('meta[name="viewport"]');
+      if (mv) mv.setAttribute('content', 'width=' + metaVw);
+      else {
+        mv = document.createElement('meta');
+        mv.setAttribute('name', 'viewport');
+        mv.setAttribute('content', 'width=' + metaVw);
+        (document.head || rootEl).appendChild(mv);
+      }
+    }
   }
+  try {
+    window.__edWebViewport = { phone: isPhone, tablet: isTablet, vw: metaVw };
+  } catch (e) { /* 忽略 */ }
   var ZOOM_MIN = 100;
   var ZOOM_MAX = 400;
   var ZOOM_STEP = 5;
@@ -255,6 +289,8 @@
         pagePct: pagePct,
         baseZoom: BASE_ZOOM,
         phone: isPhone,
+        tablet: isTablet,
+        viewportVw: metaVw,
         cssZoom: cssZoom
       };
     }

@@ -11,6 +11,9 @@
   2) 给 4 个演示页在 theme.css 之后注入 web-shell.css / web-shell.js（早于页面脚本与 apk-shell.js）
   3) 给 4 个演示页顶栏注入「浅色 / 深色」切换按钮（APK 无此按钮，由系统主题控制）
   4) 校验 APK 关键修复仍在（apk-shell 引用 / ptable view-3d / 全屏按钮锚点）
+  5) 给 crystal-lab/lab.js 的 fit() 打 Web 端兼容补丁：用 clientWidth/clientHeight（布局像素）
+     代替 getBoundingClientRect（会带 CSS zoom 的视觉缩放；桌面兜底 zoom 0.8 时会把画布尺寸
+     缩成容器的 0.8 倍，导致立体晶体偏移/裁切）。触屏平板/手机走 viewport 时两者一致，无副作用。
 
 不改 Win 主工程、不改 APK 工程；重复运行幂等。
 """
@@ -43,6 +46,28 @@ PAGES = {
 LINK_TAG = '<link rel="stylesheet" href="../_vendor/web-shell.css">'
 SCRIPT_TAG = '<script src="../_vendor/web-shell.js"></script>'
 THEME_LINK_RE = re.compile(r'<link\s+rel="stylesheet"\s+href="\.\./_vendor/theme\.css"\s*/?>')
+
+CRYSTAL_FIT_OLD = '''      const r = host.getBoundingClientRect();
+      const w = Math.max(2, Math.round(r.width || host.clientWidth || 1));
+      const h = Math.max(2, Math.round(r.height || host.clientHeight || 1));'''
+CRYSTAL_FIT_NEW = '''      // EduDesk-Web 兼容：用布局尺寸（clientWidth/Height），避免桌面 CSS zoom 0.8 下
+      // getBoundingClientRect 返回缩放后的视觉尺寸，导致 canvas 只有容器的 0.8 倍、模型偏移。
+      const w = Math.max(2, Math.round(host.clientWidth || 1));
+      const h = Math.max(2, Math.round(host.clientHeight || 1));'''
+
+
+def patch_crystal_fit(stage: Path) -> str:
+    p = stage / 'crystal-lab' / 'lab.js'
+    if not p.is_file():
+        raise RuntimeError(f'缺少页面脚本: {p}')
+    js = p.read_text(encoding='utf-8')
+    if 'host.clientWidth || 1' in js and 'EduDesk-Web 兼容' in js:
+        return '已是最新'
+    if CRYSTAL_FIT_OLD not in js:
+        raise RuntimeError(f'{p}: 找不到 crystal fit() 锚点（APK 源可能已变更，请同步检查补丁）')
+    js = js.replace(CRYSTAL_FIT_OLD, CRYSTAL_FIT_NEW, 1)
+    p.write_text(js, encoding='utf-8')
+    return 'fit 尺寸用 clientWidth/Height'
 
 
 def patch_html(path: Path, anchors: list[str]) -> str:
@@ -109,6 +134,7 @@ def main() -> int:
             print(f'[FAIL] 缺少页面: {p}')
             return 2
         print(f'  {rel:<28} {patch_html(p, anchors)}')
+    print(f'  crystal-lab/lab.js           {patch_crystal_fit(stage)}')
     print('[OK] Web 端桥接层 + 深浅切换按钮补丁完成（保留 APK apk-shell 与 ptable view-3d 修复）')
     return 0
 
