@@ -14,6 +14,9 @@
   5) 给 crystal-lab/lab.js 的 fit() 打 Web 端兼容补丁：用 clientWidth/clientHeight（布局像素）
      代替 getBoundingClientRect（会带 CSS zoom 的视觉缩放；桌面兜底 zoom 0.8 时会把画布尺寸
      缩成容器的 0.8 倍，导致立体晶体偏移/裁切）。触屏平板/手机走 viewport 时两者一致，无副作用。
+  6) 给 molecule/index.html 打 WebGL 上下文创建失败自动重试补丁：首次 new WebGLRenderer
+     抛 'Error creating WebGL context.' 时延迟重建（最多 4 次），全部失败后给出可操作的
+     Web 端提示，不再显示「请从 EduDesk 内部打开本页」。
 
 不改 Win 主工程、不改 APK 工程；重复运行幂等。
 """
@@ -68,6 +71,72 @@ def patch_crystal_fit(stage: Path) -> str:
     js = js.replace(CRYSTAL_FIT_OLD, CRYSTAL_FIT_NEW, 1)
     p.write_text(js, encoding='utf-8')
     return 'fit 尺寸用 clientWidth/Height'
+
+
+def patch_molecule_webgl_retry(stage: Path) -> str:
+    """Web 端：三维分子 WebGL 上下文创建失败时自动重试，替换误导性的 EduDesk 内部打开提示。"""
+    p = stage / 'molecule' / 'index.html'
+    if not p.is_file():
+        raise RuntimeError(f'缺少页面: {p}')
+    html = p.read_text(encoding='utf-8')
+    if 'EduDesk-Web WebGL 重试' in html:
+        return '已是最新'
+
+    old_viewer = 'let viewer = null, current = null;'
+    new_viewer = (
+        'let viewer = null, current = null;\n'
+        '/* EduDesk-Web WebGL 重试：浏览器 GPU 上下文偶发/被其他 3D 页占满时，延迟重建而不是直接报错 */\n'
+        'let webglRetries = 0, webglRetryTimer = 0;'
+    )
+    if old_viewer not in html:
+        raise RuntimeError(f'{p}: 找不到 viewer 变量锚点（APK 源可能已变更）')
+    html = html.replace(old_viewer, new_viewer, 1)
+
+    old_load = 'async function load(key, quiet) {\n  const m = MOLS.find(x => x.k === key) || MOLS[0];'
+    new_load = (
+        'async function load(key, quiet) {\n'
+        '  if (!quiet) { webglRetries = 0; clearTimeout(webglRetryTimer); webglRetryTimer = 0; }\n'
+        '  const m = MOLS.find(x => x.k === key) || MOLS[0];'
+    )
+    if old_load not in html:
+        raise RuntimeError(f'{p}: 找不到 load() 锚点（APK 源可能已变更）')
+    html = html.replace(old_load, new_load, 1)
+
+    old_catch = (
+        "  } catch (e) {\n"
+        "    hint.textContent = '加载失败：' + e.message + '（请从 EduDesk 内部打开本页）';\n"
+        "    hint.style.display = 'grid';\n"
+        "  }"
+    )
+    new_catch = (
+        "  } catch (e) {\n"
+        "    const msg = (e && e.message) ? String(e.message) : '';\n"
+        "    if (/Error creating WebGL context/i.test(msg) && webglRetries < 4) {\n"
+        "      webglRetries++;\n"
+        "      hint.textContent = '正在重试 3D 画布…（' + webglRetries + '/4）';\n"
+        "      hint.style.display = 'grid';\n"
+        "      clearTimeout(webglRetryTimer);\n"
+        "      webglRetryTimer = setTimeout(() => load(key, true), 500 * webglRetries);\n"
+        "      return;\n"
+        "    }\n"
+        "    hint.textContent = /Error creating WebGL context/i.test(msg)\n"
+        "      ? '无法创建 3D 画布：请关闭其他 3D 页面后刷新重试'\n"
+        "      : '加载失败：' + msg;\n"
+        "    hint.style.display = 'grid';\n"
+        "  }"
+    )
+    if old_catch not in html:
+        raise RuntimeError(f'{p}: 找不到 load() catch 锚点（APK 源可能已变更）')
+    html = html.replace(old_catch, new_catch, 1)
+
+    old_success = "    localStorage.setItem(K_LAST, m.k);\n  } catch (e) {"
+    new_success = "    webglRetries = 0; clearTimeout(webglRetryTimer); webglRetryTimer = 0;\n    localStorage.setItem(K_LAST, m.k);\n  } catch (e) {"
+    if old_success not in html:
+        raise RuntimeError(f'{p}: 找不到 load() 成功收尾锚点（APK 源可能已变更）')
+    html = html.replace(old_success, new_success, 1)
+
+    p.write_text(html, encoding='utf-8')
+    return 'WebGL 失败自动重试 4 次 + Web 提示'
 
 
 def patch_html(path: Path, anchors: list[str]) -> str:
@@ -135,6 +204,7 @@ def main() -> int:
             return 2
         print(f'  {rel:<28} {patch_html(p, anchors)}')
     print(f'  crystal-lab/lab.js           {patch_crystal_fit(stage)}')
+    print(f'  molecule/index.html          {patch_molecule_webgl_retry(stage)}')
     print('[OK] Web 端桥接层 + 深浅切换按钮补丁完成（保留 APK apk-shell 与 ptable view-3d 修复）')
     return 0
 
