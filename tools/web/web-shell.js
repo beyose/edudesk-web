@@ -35,7 +35,11 @@
       var shortSide = Math.min(sw, sh);
       var tabletUA = /iPad|Tablet/i.test(ua);
       var isPhone = !tabletUA && (coarse || /Android|iPhone|iPod|Mobile/i.test(ua)) && shortSide > 0 && shortSide < 600;
-      var isTablet = !isPhone && coarse && shortSide >= 600 && !/Windows NT/i.test(ua);
+      // 华为浏览器（OpenHarmony / ArkWeb）UA 兼容串里带 Windows NT 10.0; Win64; x64，
+      // 不能用 UA 的 Windows 字样判断桌面；改看 navigator.platform（鸿蒙上报 Linux x86_64，Windows 才是 Win32/Win64）。
+      var plat = navigator.platform || '';
+      var winDesktop = /^Win/i.test(plat) && !/OpenHarmony|HarmonyOS|Android|ArkWeb|HuaweiBrowser/i.test(ua);
+      var isTablet = !isPhone && coarse && shortSide >= 600 && !winDesktop;
       var vw = 0;
       if (isPhone) vw = 1240;
       else if (isTablet && sw > sh) {
