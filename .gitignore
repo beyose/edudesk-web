@@ -1,0 +1,7 @@
+# 本地验证产物（截图、临时服务、Edge 配置），不发布
+.verify/
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store
+tools/build/node_modules/

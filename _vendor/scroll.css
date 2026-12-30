@@ -1,0 +1,48 @@
+/* ============================================================================
+   EduDesk · 统一滚动条（外壳与所有演示页共用）
+   ----------------------------------------------------------------------------
+   目标：细、透明轨、**平时透明，鼠标进容器才显形**。
+
+   为什么要统一（2026-12-14 排查）：
+     · 外壳：v0.755 起用令牌化的细滚动条（悬停显形）
+     · 晶体页：10px，thumb 常显
+     · 分子页：9px，thumb 常显
+     · 周期表 / 课本：完全没管 → 浏览器默认 15px + 浅灰轨，最扎眼
+   四种观感并存，切页面就能看出来。
+
+   颜色用中性半透明灰，不依赖各页自己的主题变量 —— 深浅底上都够看，
+   又不会抢内容。要改只改这一处。
+   ========================================================================== */
+:root {
+  --ed-scroll-thumb: rgba(128, 138, 152, .42);
+  --ed-scroll-thumb-hover: rgba(128, 138, 152, .68);
+  /* 容器 hover 时由下方 *:hover 切到 --ed-scroll-thumb，伪元素继承该变量；
+     比 :hover::-webkit-scrollbar-thumb 在各版 WebKit/Chromium 下更稳定 */
+  --ed-scroll-thumb-current: transparent;
+}
+
+/* Firefox 等不支持 ::-webkit-scrollbar 的引擎才走标准属性。
+   不能在普通规则里直接写 scrollbar-width：Chromium / WebView2 / WKWebView
+   一旦拿到非 auto 的标准值，就会改用系统原生滚动条并忽略下方 WebKit 规则。 */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  *:hover { scrollbar-color: var(--ed-scroll-thumb) transparent; }
+}
+
+/* 每个元素先重置为透明：避免 body:hover 的变量被所有后代继承，
+   导致鼠标只在一个侧栏里、另一个侧栏的滚动条也显形。 */
+* { --ed-scroll-thumb-current: transparent; }
+*:hover { --ed-scroll-thumb-current: var(--ed-scroll-thumb); }
+
+/* WebKit / Chromium */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--ed-scroll-thumb-current, transparent); border-radius: 5px;
+  border: 3px solid transparent;      /* 轨道 10px、实际可见 4px */
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ed-scroll-thumb-hover); background-clip: content-box;
+}
+::-webkit-scrollbar-corner { background: transparent; }

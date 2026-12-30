@@ -1,0 +1,87 @@
+/* ============================================================================
+   EduDesk · 统一滑块（input[type=range]，所有演示页共用）
+   ----------------------------------------------------------------------------
+   与 scroll.css 同一口径：细轨道 + 小滑块、不抢内容，深浅底通用。
+   原生 range 在 Chromium/WebView2 下约 16px 高、轨道与滑块都偏粗，放进
+   顶栏/侧栏（尤其线稿右栏 216px 宽）会显得笨重；这里统一收成：
+     · 轨道：4px 高、圆角；已走过部分为主题蓝（--range-pct，由 range.js 写入），
+       剩余部分为半透明中性灰，hover 灰底略加深
+     · 滑块：12px 圆点（含 2px 卡片色描边，内芯 8px 主题色），hover 出淡光晕
+     · 可点区域保持 16px 高，不降低可拖拽性；宽度由各页面控件自己决定
+   颜色：进度与滑块取主题色（--primary / --accent / --blue 依次回退），描边取
+   --card；不单独写主题分支，深浅底自动适配。
+   页面只引用 ../_vendor/range.css，并在其后加 ../_vendor/range.js。
+   ========================================================================== */
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+  accent-color: auto; /* 关闭原生强调色绘制，统一由下方伪元素控制 */
+}
+input[type=range]:focus { outline: none; }
+input[type=range]:focus-visible {
+  outline: 2px solid var(--ring, var(--primary, var(--accent, #2f6feb)));
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+input[type=range]:disabled { opacity: .45; cursor: default; }
+
+/* WebKit / Chromium / WebView2 / WKWebView */
+input[type=range]::-webkit-slider-runnable-track {
+  --_r-color: var(--primary, var(--accent, var(--blue, #2f6feb)));
+  --_r-rest: rgba(128, 138, 152, .28);
+  --_r-pct: var(--range-pct, 0%);
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right,
+    var(--_r-color) 0 var(--_r-pct),
+    var(--_r-rest) var(--_r-pct) 100%);
+}
+input[type=range]:hover::-webkit-slider-runnable-track {
+  --_r-rest: rgba(128, 138, 152, .40);
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px; /* (4 - 12) / 2，保证滑块与 4px 轨道垂直居中 */
+  border-radius: 50%;
+  background: var(--primary, var(--accent, var(--blue, #2f6feb)));
+  border: 2px solid var(--card, #ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .20);
+  transition: box-shadow .12s ease, transform .12s ease;
+}
+input[type=range]:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(47, 111, 235, .16), 0 1px 2px rgba(0, 0, 0, .20);
+}
+input[type=range]:active::-webkit-slider-thumb { transform: scale(.94); }
+
+/* Firefox（不支持 ::-webkit-slider-* 时的等价实现） */
+input[type=range]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(128, 138, 152, .28);
+}
+input[type=range]:hover::-moz-range-track {
+  background: rgba(128, 138, 152, .40);
+}
+input[type=range]::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--primary, var(--accent, var(--blue, #2f6feb)));
+}
+input[type=range]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--primary, var(--accent, var(--blue, #2f6feb)));
+  border: 2px solid var(--card, #ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .20);
+}

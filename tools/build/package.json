@@ -1,0 +1,15 @@
+{
+  "name": "edudesk-open-build",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EduDesk-open 发布构建：从 EduDesk\\web\\sites 复制 → 混淆 JS / 压缩 CSS / 精简 HTML",
+  "scripts": {
+    "build": "node build_site.mjs"
+  },
+  "dependencies": {
+    "clean-css": "^5.3.3",
+    "html-minifier-terser": "^7.2.0",
+    "javascript-obfuscator": "^4.1.1"
+  }
+}
