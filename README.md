@@ -9,8 +9,8 @@
 | 项目 | 值 |
 |---|---|
 | 本地项目目录 | `E:\key project-fork1\EduDesk-Web`（已由旧名改名） |
-| GitHub 仓库 | <https://github.com/beyose/edudesk-web>（Public，`main` 分支根目录 = 站点根；**远端改名/推送待 GitHub 授权后完成**） |
-| 主站 | <https://beyose.github.io/edudesk-web/>（**新地址待推送后生效**） |
+| GitHub 仓库 | <https://github.com/beyose/edudesk-web>（Public，`main` 分支根目录 = 站点根，已改名并推送） |
+| 主站 | <https://beyose.github.io/edudesk-web/>（已上线，旧地址返回 404） |
 | 版本号 | `v0.806`（同步自 `EduDesk\web\index.html` 的 `APP_VERSION`；`tools\sync_from_apk.py` 自动对齐） |
 | 演示页同步源 | `..\EduDesk-Apk\app\src\main\assets\www\sites`（APK 产物，只读） |
 | 发布方式 | JS 混淆（javascript-obfuscator）+ CSS 压缩（clean-css）+ HTML 压缩（html-minifier-terser） |
