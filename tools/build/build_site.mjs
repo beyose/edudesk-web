@@ -30,6 +30,7 @@ import CleanCSS from 'clean-css';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_SRC = path.resolve(ROOT, '..', 'EduDesk', 'web', 'sites');
+const STAGE_SRC = path.resolve(ROOT, '.staging', 'sites');
 const SITE_DIRS = ['_vendor', 'crystal-lab', 'molecule', 'ptable', 'knowledge'];
 const OBF_CONFIG = JSON.parse(fs.readFileSync(path.join(__dirname, 'obf-config.json'), 'utf8'));
 
@@ -38,7 +39,8 @@ function argValue(name) {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : null;
 }
 
-const SRC = path.resolve(argValue('--src') || DEFAULT_SRC);
+const DEBUG = process.argv.includes('--debug');
+const SRC = path.resolve(argValue('--src') || (fs.existsSync(STAGE_SRC) ? STAGE_SRC : DEFAULT_SRC));
 const OUT = path.resolve(argValue('--out') || ROOT);
 
 if (!fs.existsSync(SRC)) {
@@ -181,6 +183,8 @@ function walk(dir, base = dir, acc = []) {
 
 const summary = [];
 const t0 = Date.now();
+if (DEBUG) console.log('[调试模式] 不混淆、不压缩：直接复制暂存目录到站点根（仅用于调试，勿提交）');
+console.log(`源: ${SRC}\n输出: ${OUT}`);
 
 for (const dir of SITE_DIRS) {
   const srcDir = path.join(SRC, dir);
@@ -219,7 +223,7 @@ for (const dir of SITE_DIRS) {
     fs.mkdirSync(path.dirname(dp), { recursive: true });
 
     let buf;
-    if (isVendor) {
+    if (isVendor || DEBUG) {
       buf = fs.readFileSync(sp);
       copyCount++;
     } else if (TEXT_JS_EXT.has(ext) && !inDataDir) {

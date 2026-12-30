@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EduDesk 教学演示 · 在线版</title>
-<meta name="description" content="EduDesk 教学演示在线版：晶体结构、三维分子、元素周期表、知识库，浏览器打开即用。">
+<meta name="description" content="EduDesk 教学演示在线版：晶体结构、三维分子、元素周期表、知识库，4 个可交互 3D 教学演示，浏览器打开即用。">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link rel="stylesheet" href="_vendor/theme.css">
 <script>
@@ -26,7 +26,9 @@
 <style>
   /* 视觉数值对齐 EduDesk 主工程 docs/界面UI规范.md：
      字阶 11 / 12 / 13 / 16；间距 4/8/12/16/24/32；圆角 6(小件) / 8(控件) / 12(卡片)。
-     品牌区、顶栏（56px）、图标、字标与离线主界面一致；颜色只用 _vendor/theme.css 令牌。 */
+     顶栏与离线 APK 平板演示页一致；首页卡片参考「理见科学」的展示式布局：
+     每张卡片上半部分是实时 Canvas 立体动效（晶胞 / 球棍分子 / 3D 周期表 / 思维导图），
+     下半部分是标题、说明与入口。颜色只用 _vendor/theme.css 令牌（动效预览区为固定深色舞台）。 */
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
@@ -41,8 +43,7 @@
   }
   a { color: inherit; }
 
-  /* 顶栏（对齐本地教学演示 4 页的 40px 顶栏：panel 底 + 底边 1px 线、
-     左 brand 16/700 + 12px 副标 + 11px 版本号，右侧 28px 圆角 8 的 .act 按钮） */
+  /* ---------- 顶栏（本地教学演示 4 页同款 40px 顶栏） ---------- */
   .bar {
     flex: 0 0 40px; height: 40px;
     background: var(--card);
@@ -74,23 +75,55 @@
   .act:hover { border-color: var(--primary); color: var(--accent-foreground); }
   .act svg { width: 15px; height: 15px; flex: 0 0 15px; display: block; }
   html.light .ico-sun, html:not(.light) .ico-moon { display: none; }
+  /* 缩放组：APK 平板演示页顶栏同款「− 100% ＋」（入口页仅整页缩放 50%–200%，无模型/整页开关） */
+  .zoom-group {
+    flex: 0 0 auto; display: inline-flex; align-items: center;
+    height: 28px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--background); overflow: hidden;
+  }
+  .zoom-btn {
+    width: 28px; height: 26px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; background: transparent; color: var(--foreground); cursor: pointer;
+  }
+  .zoom-btn:hover:not(:disabled) { color: var(--primary); }
+  .zoom-btn:active:not(:disabled) { transform: scale(.92); }
+  .zoom-btn:disabled { opacity: .35; cursor: default; }
+  .zoom-btn svg { width: 15px; height: 15px; display: block; }
+  .zoom-pct {
+    min-width: 46px; height: 26px; padding: 0 4px;
+    border: 0; border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    background: transparent; color: var(--muted-foreground);
+    font-family: inherit; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums;
+    cursor: pointer; white-space: nowrap;
+  }
+  .zoom-pct:hover { color: var(--foreground); }
+  .zoom-pct.is-zoomed { color: var(--primary); font-weight: 600; }
 
   main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 16px 16px 32px; }
 
-  .hero { margin: 0 0 16px; }
-  .hero h1 { margin: 0 0 4px; font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: 0; }
+  /* ---------- Hero ---------- */
+  .hero { margin: 4px 0 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .hero h1 { margin: 0 0 4px; font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: 0; }
+  .hero h1 .accent { color: var(--primary); }
   .hero p { margin: 0; font-size: 12px; line-height: 18px; color: var(--muted-foreground); }
+  .hero-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hero-chips span {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+    border: 1px solid var(--border); border-radius: 6px; background: var(--card);
+    font-size: 11px; line-height: 16px; color: var(--muted-foreground); white-space: nowrap;
+  }
+  .hero-chips b { color: var(--foreground); font-weight: 600; margin-right: 3px; font-variant-numeric: tabular-nums; }
 
-  /* 4 张演示卡片：13px/600 卡片标题、22px 线条图标（与离线侧栏教学演示组同款） */
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  /* ---------- 演示卡片：动效舞台 + 文字 ---------- */
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .card {
-    display: flex; flex-direction: column;
-    padding: 16px;
+    display: flex; flex-direction: column; overflow: hidden;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
     text-decoration: none;
-    transition: border-color .16s, box-shadow .16s;
+    transition: border-color .16s, box-shadow .16s, transform .16s;
   }
   .card:hover, .card:focus-visible {
     border-color: var(--primary);
@@ -98,26 +131,93 @@
     outline: none;
   }
   .card:focus-visible { box-shadow: 0 0 0 2px var(--ring); }
-  .card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .card-ico { flex: 0 0 22px; width: 22px; height: 22px; display: grid; place-items: center; color: var(--primary); }
-  .card-ico svg { width: 22px; height: 22px; display: block; }
-  .card h2 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--foreground); white-space: nowrap; }
-  .badge {
-    flex: none;
-    font-size: 11px; line-height: 16px; font-weight: 500;
-    padding: 1px 6px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--muted);
-    color: var(--muted-foreground);
-    white-space: nowrap;
-  }
-  .arrow { margin-left: auto; flex: none; color: var(--muted-foreground); font-size: 16px; line-height: 22px; transition: transform .16s, color .16s; }
-  .card:hover .arrow { color: var(--primary); transform: translateX(2px); }
-  .desc { margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--muted-foreground); }
-  .tags { margin: 4px 0 0; font-size: 11px; line-height: 16px; color: var(--muted-foreground); }
+  .card:hover .card-arrow { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); transform: translateX(2px); }
 
-  /* 访问线路 */
+  .stage {
+    position: relative; aspect-ratio: 16 / 10; overflow: hidden;
+    background:
+      radial-gradient(120% 95% at 50% 38%, #16294a 0%, #0c1930 50%, #070f1d 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  .stage::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(160, 195, 255, .07) 1px, transparent 1.2px);
+    background-size: 18px 18px;
+    -webkit-mask-image: radial-gradient(90% 85% at 50% 45%, #000 35%, transparent 100%);
+    mask-image: radial-gradient(90% 85% at 50% 45%, #000 35%, transparent 100%);
+  }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage-tag {
+    position: absolute; top: 10px; left: 10px; z-index: 1;
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 22px; padding: 0 8px;
+    border: 1px solid rgba(126, 168, 255, .24); border-radius: 6px;
+    background: rgba(7, 15, 30, .62); color: #cfe0ff;
+    font-size: 11px; line-height: 16px; white-space: nowrap;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .stage-tag i { width: 6px; height: 6px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 0 3px rgba(94, 234, 212, .16); animation: edPulse 2.2s ease-in-out infinite; }
+  @keyframes edPulse { 0%, 100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }
+  .stage-cap {
+    position: absolute; right: 10px; bottom: 10px; z-index: 1;
+    padding: 3px 8px; border-radius: 6px;
+    background: rgba(7, 15, 30, .58); color: rgba(214, 228, 255, .78);
+    font-size: 11px; line-height: 16px; white-space: nowrap;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+
+  .card-body { flex: 1; display: flex; flex-direction: column; padding: 16px; }
+  .kicker { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--primary); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .2px; }
+  .kicker .card-ico { flex: 0 0 16px; width: 16px; height: 16px; display: grid; place-items: center; }
+  .kicker .card-ico svg { width: 16px; height: 16px; display: block; }
+  .kicker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
+  .title-row h2 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; color: var(--foreground); white-space: nowrap; }
+  .badge {
+    flex: none; font-size: 11px; line-height: 16px; font-weight: 500;
+    padding: 1px 6px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--muted); color: var(--muted-foreground); white-space: nowrap;
+  }
+  .desc { margin: 6px 0 0; font-size: 12px; line-height: 20px; color: var(--muted-foreground); }
+  .card-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .cta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 20px; font-weight: 600; color: var(--primary); white-space: nowrap; }
+  .cta .go-arrow { display: inline-block; transition: transform .16s; }
+  .card:hover .cta .go-arrow { transform: translateX(3px); }
+  .card-arrow {
+    flex: none; width: 28px; height: 28px; display: grid; place-items: center;
+    border: 1px solid var(--border); border-radius: 50%;
+    color: var(--muted-foreground); font-size: 13px; line-height: 1;
+    transition: background .16s, border-color .16s, color .16s, transform .16s;
+  }
+  .card:hover .card-arrow, .card:focus-visible .card-arrow { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); transform: translateX(2px); }
+
+  /* ---------- 友情链接 ---------- */
+  .friends { margin-top: 24px; }
+  .sec-title { margin: 0 0 4px; font-size: 13px; line-height: 20px; font-weight: 600; }
+  .sec-tip { margin: 0 0 8px; font-size: 12px; line-height: 18px; color: var(--muted-foreground); }
+  .friend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .friend {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    text-decoration: none; transition: border-color .16s, box-shadow .16s;
+  }
+  .friend:hover, .friend:focus-visible { border-color: var(--primary); box-shadow: var(--shadow); outline: none; }
+  .friend:focus-visible { box-shadow: 0 0 0 2px var(--ring); }
+  .friend-logo {
+    flex: 0 0 40px; width: 40px; height: 40px; border-radius: 10px;
+    display: grid; place-items: center; color: #fff;
+  }
+  .friend-logo svg { width: 22px; height: 22px; display: block; }
+  .fl-see { background: linear-gradient(135deg, #2f6feb 0%, #5b8ff5 100%); }
+  .fl-live { background: linear-gradient(135deg, #0f9d8a 0%, #35c07a 100%); }
+  .friend-main { min-width: 0; flex: 1; }
+  .friend-name { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--foreground); }
+  .friend-name .ext { flex: none; color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+  .friend:hover .friend-name .ext, .friend:focus-visible .friend-name .ext { color: var(--primary); }
+  .friend-desc { margin: 4px 0 0; font-size: 12px; line-height: 18px; color: var(--muted-foreground); }
+  .friend-url { display: block; margin-top: 6px; font-size: 11px; line-height: 16px; color: var(--muted-foreground); font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---------- 访问线路 ---------- */
   .routes {
     margin-top: 24px;
     padding: 16px;
@@ -145,13 +245,24 @@
   footer { padding: 16px 16px 24px; text-align: center; font-size: 11px; line-height: 16px; color: var(--muted-foreground); }
 
   @media (max-width: 720px) {
-    .grid { grid-template-columns: 1fr; }
+    .grid, .friend-grid { grid-template-columns: 1fr; }
     .rname { min-width: 0; }
+    .hero { align-items: flex-start; }
+  }
+  @media (max-width: 560px) {
+    .brand-sub { display: none; }
+    .stage-cap { display: none; }
   }
   @media (max-width: 480px) {
     .bar-inner { padding: 0 12px; gap: 4px; }
     .brand { gap: 4px; letter-spacing: 0; }
     .brand-sub { margin-left: 0; }
+    .act { padding: 0 8px; }
+    .card-body { padding: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stage-tag i { animation: none; }
+    .card, .card-arrow, .cta .go-arrow, .friend { transition: none !important; }
   }
 </style>
 </head>
@@ -171,64 +282,147 @@
       <svg class="ico-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
       <span id="themeLabel">深色</span>
     </button>
+    <div class="zoom-group" role="group" aria-label="页面缩放">
+      <button id="zoomOut" class="zoom-btn" type="button" title="缩小" aria-label="缩小">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+      </button>
+      <button id="zoomPct" class="zoom-pct" type="button" title="当前缩放 100%（点击恢复 100%）" aria-label="当前缩放 100%，点击恢复 100%">100%</button>
+      <button id="zoomIn" class="zoom-btn" type="button" title="放大" aria-label="放大">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
 <main>
   <section class="hero">
-    <h1>化学课堂演示，打开浏览器就能用</h1>
-    <p>4 个可交互的教学演示页面 · 无需安装 · 电脑或平板横屏体验最佳</p>
+    <div>
+      <h1>把化学课本里的立体世界，<span class="accent">搬进浏览器</span></h1>
+      <p>4 个可交互教学演示 · 转一转、拖一拖，看清晶体、分子、周期表与知识网络背后的结构。</p>
+    </div>
+    <div class="hero-chips" aria-label="内容规模">
+      <span><b>17</b>种晶体</span>
+      <span><b>52</b>个分子</span>
+      <span><b>118</b>种元素</span>
+      <span><b>11</b>章导图</span>
+    </div>
   </section>
 
   <section class="grid" aria-label="演示页面">
     <a class="card" href="crystal-lab/index.html">
-      <div class="card-head">
-        <span class="card-ico" aria-hidden="true">
-          <svg class="lucide box" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-        </span>
-        <h2>晶体结构</h2>
-        <span class="arrow" aria-hidden="true">→</span>
+      <div class="stage" data-anim="crystal" aria-hidden="true">
+        <canvas></canvas>
+        <span class="stage-tag"><i></i>立体晶胞</span>
+        <span class="stage-cap">面心立方 · 实时旋转</span>
       </div>
-      <p class="desc">立体 / 线稿 · 17 种晶体 · 数据驱动</p>
-      <p class="tags">晶胞 · 堆垛 · 均摊法切开</p>
+      <div class="card-body">
+        <div class="kicker">
+          <span class="card-ico" aria-hidden="true">
+            <svg class="lucide box" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          </span>
+          <span>17 种晶体 · 立体 / 线稿</span>
+        </div>
+        <div class="title-row"><h2>晶体结构</h2></div>
+        <p class="desc">旋转晶胞看原子排布，一键切到试卷线稿，讲透均摊法、堆积方式与晶胞切开。</p>
+        <div class="card-foot">
+          <span class="cta">进入演示 <span class="go-arrow" aria-hidden="true">→</span></span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </div>
+      </div>
     </a>
 
     <a class="card" href="molecule/index.html">
-      <div class="card-head">
-        <span class="card-ico" aria-hidden="true">
-          <svg class="lucide graphStar" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.342 9.316 1.764-3.527"/><path d="m12.59 14.545 2.35 3.759"/><path d="m13.982 12.332 4.03.447"/><path d="M5.414 17.586 8.88 14.12"/><path d="M9.025 9.742 5.317 5.505"/><circle cx="11" cy="12" r="3"/><circle cx="15" cy="4" r="2"/><circle cx="16" cy="20" r="2"/><circle cx="20" cy="13" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="4" cy="4" r="2"/></svg>
-        </span>
-        <h2>三维分子</h2>
-        <span class="arrow" aria-hidden="true">→</span>
+      <div class="stage" data-anim="molecule" aria-hidden="true">
+        <canvas></canvas>
+        <span class="stage-tag"><i></i>球棍模型</span>
+        <span class="stage-cap">CH₄ 甲烷 · 正四面体</span>
       </div>
-      <p class="desc">离线 3D · 52 个分子 · 可测键长键角</p>
-      <p class="tags">模型库 · 分子形状 · 电子云</p>
+      <div class="card-body">
+        <div class="kicker">
+          <span class="card-ico" aria-hidden="true">
+            <svg class="lucide graphStar" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.342 9.316 1.764-3.527"/><path d="m12.59 14.545 2.35 3.759"/><path d="m13.982 12.332 4.03.447"/><path d="M5.414 17.586 8.88 14.12"/><path d="M9.025 9.742 5.317 5.505"/><circle cx="11" cy="12" r="3"/><circle cx="15" cy="4" r="2"/><circle cx="16" cy="20" r="2"/><circle cx="20" cy="13" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="4" cy="4" r="2"/></svg>
+          </span>
+          <span>52 个分子 · 离线 3D</span>
+        </div>
+        <div class="title-row"><h2>三维分子</h2></div>
+        <p class="desc">球棍模型与电子云随时旋转，测键长、看键角，把分子空间构型讲清楚。</p>
+        <div class="card-foot">
+          <span class="cta">进入演示 <span class="go-arrow" aria-hidden="true">→</span></span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </div>
+      </div>
     </a>
 
     <a class="card" href="ptable/index.html">
-      <div class="card-head">
-        <span class="card-ico" aria-hidden="true">
-          <svg class="lucide sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="3" x2="21" y1="15" y2="15"/><line x1="9" x2="9" y1="9" y2="21"/><line x1="15" x2="15" y1="9" y2="21"/></svg>
-        </span>
-        <h2>元素周期表</h2>
-        <span class="arrow" aria-hidden="true">→</span>
+      <div class="stage" data-anim="ptable" aria-hidden="true">
+        <canvas></canvas>
+        <span class="stage-tag"><i></i>3D 球阵</span>
+        <span class="stage-cap">118 种元素 · 立体周期表</span>
       </div>
-      <p class="desc">离线 · 118 种元素 · 分类/相态/电子排布</p>
-      <p class="tags">平面表 · 立体球阵 · 性质筛选</p>
+      <div class="card-body">
+        <div class="kicker">
+          <span class="card-ico" aria-hidden="true">
+            <svg class="lucide sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="3" x2="21" y1="15" y2="15"/><line x1="9" x2="9" y1="9" y2="21"/><line x1="15" x2="15" y1="9" y2="21"/></svg>
+          </span>
+          <span>118 种元素 · 立体球阵</span>
+        </div>
+        <div class="title-row"><h2>元素周期表</h2></div>
+        <p class="desc">平面表与立体球阵一键切换，按原子半径、电负性、电离能看周期律变化。</p>
+        <div class="card-foot">
+          <span class="cta">进入演示 <span class="go-arrow" aria-hidden="true">→</span></span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </div>
+      </div>
     </a>
 
     <a class="card" href="knowledge/index.html">
-      <div class="card-head">
-        <span class="card-ico" aria-hidden="true">
-          <svg class="lucide lucide-square-library" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 7v10"/><path d="M11 7v10"/><path d="m15 7 2 10"/></svg>
-        </span>
-        <h2>知识库</h2>
-        <span class="badge">建设中</span>
-        <span class="arrow" aria-hidden="true">→</span>
+      <div class="stage" data-anim="knowledge" aria-hidden="true">
+        <canvas></canvas>
+        <span class="stage-tag"><i></i>思维导图</span>
+        <span class="stage-cap">中考化学 · 11 章</span>
       </div>
-      <p class="desc">思维导图 · 卡片 · 价类图 · 有机网络</p>
-      <p class="tags">中考 · 高考 · 自定义</p>
+      <div class="card-body">
+        <div class="kicker">
+          <span class="card-ico" aria-hidden="true">
+            <svg class="lucide lucide-square-library" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 7v10"/><path d="M11 7v10"/><path d="m15 7 2 10"/></svg>
+          </span>
+          <span>中考 · 高考 · 自定义</span>
+        </div>
+        <div class="title-row"><h2>知识库</h2><span class="badge">建设中</span></div>
+        <p class="desc">思维导图梳理章节脉络，知识卡片、价类二维图、有机转化网络随时切换。</p>
+        <div class="card-foot">
+          <span class="cta">进入演示 <span class="go-arrow" aria-hidden="true">→</span></span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </div>
+      </div>
     </a>
+  </section>
+
+  <section class="friends" aria-label="友情链接">
+    <h2 class="sec-title">友情链接</h2>
+    <p class="sec-tip">同类优秀教学资源，点击在新窗口打开。</p>
+    <div class="friend-grid">
+      <a class="friend" href="https://seesciencelab.com/#chemistry" target="_blank" rel="noopener noreferrer">
+        <span class="friend-logo fl-see" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9.5" ry="4"/><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(120 12 12)"/></svg>
+        </span>
+        <div class="friend-main">
+          <div class="friend-name">理见科学 · 化学 <span class="ext" aria-hidden="true">↗</span></div>
+          <p class="friend-desc">中学化学可视化模拟实验：元素周期律、酸碱中和、反应速率、原电池与电解池…</p>
+          <span class="friend-url">seesciencelab.com/#chemistry</span>
+        </div>
+      </a>
+      <a class="friend" href="https://livebook.kuketang.cn/chemistry/" target="_blank" rel="noopener noreferrer">
+        <span class="friend-logo fl-live" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v16H4.5A2.5 2.5 0 0 0 2 21.5Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v16h6.5a2.5 2.5 0 0 1 2.5 2.5Z"/></svg>
+        </span>
+        <div class="friend-main">
+          <div class="friend-name">活页课本 · 化学 <span class="ext" aria-hidden="true">↗</span></div>
+          <p class="friend-desc">把课本插图变成可动手的 3D 活页：装置组装、反应模拟，浏览器打开即用。</p>
+          <span class="friend-url">livebook.kuketang.cn/chemistry</span>
+        </div>
+      </a>
+    </div>
   </section>
 
   <section class="routes" aria-label="访问线路">
@@ -261,6 +455,27 @@
       try { localStorage.setItem('eduspace.theme', t); } catch (e) { /* 忽略 */ }
       syncBtn();
     });
+  })();
+
+  (function () {
+    var MIN = 50, MAX = 200, STEP = 25, z = 100;
+    var out = document.getElementById('zoomOut');
+    var inp = document.getElementById('zoomIn');
+    var pct = document.getElementById('zoomPct');
+    function apply() {
+      document.documentElement.style.zoom = String(z / 100);
+      pct.textContent = z + '%';
+      pct.classList.toggle('is-zoomed', z !== 100);
+      out.disabled = z <= MIN;
+      inp.disabled = z >= MAX;
+      var tip = '当前缩放 ' + z + '%（点击恢复 100%）';
+      pct.title = tip;
+      pct.setAttribute('aria-label', tip);
+    }
+    out.addEventListener('click', function () { z = Math.max(MIN, z - STEP); apply(); });
+    inp.addEventListener('click', function () { z = Math.min(MAX, z + STEP); apply(); });
+    pct.addEventListener('click', function () { z = 100; apply(); });
+    apply();
   })();
 
   (function () {
@@ -297,6 +512,414 @@
       li.appendChild(n); li.appendChild(c); li.appendChild(a);
       ul.appendChild(li);
     });
+  })();
+
+  /* ========================================================================
+   * 首页 4 张卡片的实时立体动效预览（纯 Canvas 2D，自带 3D 投影，无外部依赖）
+   *   crystal   面心立方晶胞：14 个原子 + 24 根键 + 立方体棱，持续旋转
+   *   molecule  CH₄ 球棍模型：正四面体旋转
+   *   ptable    118 个元素球排成立体周期表，整体倾斜并轻微起伏
+   *   knowledge 思维导图：中心节点 + 7 个分支 + 沿连线流动的光点
+   * 悬停时用鼠标位置轻微改变视角；离开视口 / 减少动态偏好时自动暂停或静帧。
+   * ====================================================================== */
+  (function () {
+    'use strict';
+    var TAU = Math.PI * 2;
+    var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var FONT = '-apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+
+    function makeProj(cx, cy, S, rx, ry, rz, fov) {
+      var cyy = Math.cos(ry), syy = Math.sin(ry);
+      var cxx = Math.cos(rx), sxx = Math.sin(rx);
+      var czz = Math.cos(rz || 0), szz = Math.sin(rz || 0);
+      var cam = fov || 4.4;
+      return function (x, y, z) {
+        var x1 = x * cyy + z * syy;
+        var z1 = -x * syy + z * cyy;
+        var x2 = x1 * czz - y * szz;
+        var y2 = x1 * szz + y * czz;
+        var y3 = y2 * cxx - z1 * sxx;
+        var z3 = y2 * sxx + z1 * cxx;
+        var f = cam / (cam + z3);
+        return { x: cx + x2 * S * f, y: cy + y3 * S * f, z: z3, f: f };
+      };
+    }
+
+    function sphere(ctx, x, y, r, light, dark, glow) {
+      if (r <= 0.2) return;
+      var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.06, x, y, r * 1.04);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.16, light);
+      g.addColorStop(0.62, light);
+      g.addColorStop(1, dark);
+      if (glow) { ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = r * 1.5; }
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      if (glow) ctx.restore();
+    }
+
+    function stageAura(ctx, w, h, c0, c1) {
+      var g = ctx.createRadialGradient(w * 0.5, h * 0.44, 8, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      g.addColorStop(0, c0);
+      g.addColorStop(0.55, c1);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    function rrect(ctx, x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    /* ---------- 晶体结构：面心立方晶胞 ---------- */
+    var CRY = (function () {
+      var atoms = [], bonds = [], edges = [], i, j;
+      var corners = [];
+      for (var sx = -1; sx <= 1; sx += 2) for (var sy = -1; sy <= 1; sy += 2) for (var sz = -1; sz <= 1; sz += 2) corners.push([sx, sy, sz]);
+      var faces = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+      corners.forEach(function (p) { atoms.push({ p: p, kind: 0 }); });
+      faces.forEach(function (p) { atoms.push({ p: p, kind: 1 }); });
+      for (i = 0; i < corners.length; i++) {
+        for (j = i + 1; j < corners.length; j++) {
+          var d = 0;
+          for (var k = 0; k < 3; k++) d += (corners[i][k] - corners[j][k]) * (corners[i][k] - corners[j][k]);
+          if (d === 4) edges.push([i, j]);
+        }
+      }
+      corners.forEach(function (c, ci) {
+        faces.forEach(function (f, fi) {
+          if (c[0] * f[0] + c[1] * f[1] + c[2] * f[2] > 0) bonds.push([ci, 8 + fi]);
+        });
+      });
+      return { atoms: atoms, bonds: bonds, edges: edges };
+    })();
+
+    function drawCrystal(ctx, w, h, t, hx, hy) {
+      ctx.clearRect(0, 0, w, h);
+      stageAura(ctx, w, h, 'rgba(64,116,255,.24)', 'rgba(30,70,160,.06)');
+      var S = Math.min(w, h) * 0.235;
+      var ry = t * 0.36 + hx * 0.55;
+      var rx = -0.46 + Math.sin(t * 0.32) * 0.08 + hy * 0.22;
+      var P = makeProj(w / 2, h / 2 + 2, S, rx, ry, 0, 4.6);
+      var pts = CRY.atoms.map(function (a) {
+        var q = P(a.p[0], a.p[1], a.p[2]);
+        q.kind = a.kind;
+        return q;
+      });
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(125,170,255,.20)';
+      ctx.beginPath();
+      CRY.edges.forEach(function (e) {
+        var a = pts[e[0]], b = pts[e[1]];
+        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      });
+      ctx.stroke();
+      CRY.bonds.forEach(function (b) {
+        var a = pts[b[0]], c = pts[b[1]];
+        var f = (a.f + c.f) / 2;
+        ctx.strokeStyle = 'rgba(150,195,255,' + (0.16 + 0.34 * f).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1.1, S * 0.026);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+      });
+      pts.slice().sort(function (a, b) { return b.z - a.z; }).forEach(function (p) {
+        if (p.kind === 0) sphere(ctx, p.x, p.y, S * 0.128 * p.f, '#a9c9ff', '#2a58c8', 'rgba(64,120,255,.5)');
+        else sphere(ctx, p.x, p.y, S * 0.108 * p.f, '#9df2e6', '#128f88', 'rgba(45,210,190,.45)');
+      });
+    }
+
+    /* ---------- 三维分子：CH₄ 正四面体 ---------- */
+    var MOL_H = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]];
+    function drawMolecule(ctx, w, h, t, hx, hy) {
+      ctx.clearRect(0, 0, w, h);
+      stageAura(ctx, w, h, 'rgba(72,130,255,.22)', 'rgba(40,80,180,.05)');
+      var S = Math.min(w, h) * 0.24;
+      var ry = t * 0.42 + hx * 0.6;
+      var rx = -0.24 + Math.sin(t * 0.27) * 0.08 + hy * 0.22;
+      var P = makeProj(w / 2, h / 2 + 2, S, rx, ry, 0, 4.6);
+      var c = P(0, 0, 0);
+      var hs = MOL_H.map(function (p) { return P(p[0] * 0.98, p[1] * 0.98, p[2] * 0.98); });
+      ctx.lineCap = 'round';
+      hs.forEach(function (q) {
+        ctx.strokeStyle = 'rgba(170,205,255,.22)';
+        ctx.lineWidth = Math.max(4, S * 0.10);
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+        ctx.strokeStyle = 'rgba(225,237,255,.78)';
+        ctx.lineWidth = Math.max(1.5, S * 0.042);
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+      });
+      var list = hs.map(function (q) { return { q: q, h: true }; });
+      list.push({ q: c, h: false });
+      list.sort(function (a, b) { return b.q.z - a.q.z; });
+      list.forEach(function (it) {
+        var q = it.q;
+        if (it.h) sphere(ctx, q.x, q.y, S * 0.195 * q.f, '#ffffff', '#8fa9d6', 'rgba(205,225,255,.38)');
+        else sphere(ctx, q.x, q.y, S * 0.29 * q.f, '#9ec5ff', '#1b44b4', 'rgba(64,122,255,.55)');
+      });
+    }
+
+    /* ---------- 元素周期表：118 个元素球组成立体球阵 ---------- */
+    var PT_COL = {
+      alkali: '#ff9a62', alk: '#ffd166', trans: '#6ea8fe', post: '#9fb8d9',
+      meta: '#34d3c8', non: '#6ee7a8', halo: '#67d8ff', noble: '#b79cff',
+      lanth: '#f78fb3', actin: '#f2a65a'
+    };
+    var PT = (function () {
+      var cells = [];
+      function add(c, r, color) { cells.push({ c: c, r: r, x: (c - 9.5) * 0.60, y: (r - 4.25) * 0.60, color: color }); }
+      var non = { '1,1': 1, '14,2': 1, '15,2': 1, '16,2': 1, '15,3': 1, '16,3': 1, '16,4': 1 };
+      var meta = { '13,2': 1, '14,3': 1, '14,4': 1, '15,4': 1, '15,5': 1, '16,5': 1, '16,6': 1 };
+      function colorFor(c, r) {
+        if (r === 6 && c >= 3 && c <= 17) return PT_COL.lanth;
+        if (r === 7 && c >= 3 && c <= 17) return PT_COL.actin;
+        if (c === 1 && r > 1) return PT_COL.alkali;
+        if (c === 2) return PT_COL.alk;
+        if (c >= 3 && c <= 12) return PT_COL.trans;
+        if (c === 18) return PT_COL.noble;
+        if (c === 17) return PT_COL.halo;
+        var k = c + ',' + r;
+        if (non[k]) return PT_COL.non;
+        if (meta[k]) return PT_COL.meta;
+        return PT_COL.post;
+      }
+      add(1, 1, PT_COL.non); add(18, 1, PT_COL.noble);
+      add(1, 2, PT_COL.alkali); add(2, 2, PT_COL.alk);
+      for (var c = 13; c <= 18; c++) add(c, 2, colorFor(c, 2));
+      add(1, 3, PT_COL.alkali); add(2, 3, PT_COL.alk);
+      for (c = 13; c <= 18; c++) add(c, 3, colorFor(c, 3));
+      for (var r = 4; r <= 7; r++) {
+        add(1, r, PT_COL.alkali); add(2, r, PT_COL.alk);
+        for (c = 3; c <= 18; c++) add(c, r, colorFor(c, r));
+      }
+      for (var i = 0; i < 15; i++) {
+        var cc = 3 + i;
+        cells.push({ c: cc, r: 8, x: (cc - 9.5) * 0.60, y: 2.26, color: PT_COL.lanth });
+        cells.push({ c: cc, r: 9, x: (cc - 9.5) * 0.60, y: 2.86, color: PT_COL.actin });
+      }
+      return cells;
+    })();
+
+    function drawPtable(ctx, w, h, t, hx, hy) {
+      ctx.clearRect(0, 0, w, h);
+      stageAura(ctx, w, h, 'rgba(76,124,255,.22)', 'rgba(36,70,170,.06)');
+      var S = Math.min(w, h) * 0.125;
+      var rx = 0.95 + Math.sin(t * 0.24) * 0.022 + hy * 0.09;
+      var ry = Math.sin(t * 0.30) * 0.085 + hx * 0.22;
+      var rz = -0.035 + Math.sin(t * 0.19) * 0.018;
+      var P = makeProj(w / 2, h * 0.48, S, rx, ry, rz, 5.2);
+      var yShift = -0.46;
+      var slab = [[-5.85, yShift - 2.55], [5.85, yShift - 2.55], [5.85, yShift + 3.38], [-5.85, yShift + 3.38]].map(function (p) { return P(p[0], p[1], 0); });
+      ctx.beginPath();
+      ctx.moveTo(slab[0].x, slab[0].y);
+      for (var s = 1; s < 4; s++) ctx.lineTo(slab[s].x, slab[s].y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(120,160,255,.055)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(140,180,255,.18)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      var pts = [];
+      for (var i = 0; i < PT.length; i++) {
+        var cell = PT[i];
+        var zb = Math.sin(t * 1.9 + cell.c * 0.36 + cell.r * 0.55) * 0.09;
+        var q = P(cell.x, cell.y + yShift, zb);
+        q.color = cell.color;
+        pts.push(q);
+      }
+      pts.sort(function (a, b) { return b.z - a.z; });
+      var rad = S * 0.115;
+      for (var j = 0; j < pts.length; j++) {
+        var p = pts[j];
+        sphere(ctx, p.x, p.y, rad * p.f, '#ffffff', p.color, 'rgba(70,110,220,.35)');
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath(); ctx.arc(p.x, p.y, rad * 1.25 * p.f, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    /* ---------- 知识库：思维导图 ---------- */
+    var KB_RIGHT = [
+      { label: '物质构成', y: 0.17 },
+      { label: '化学方程式', y: 0.335 },
+      { label: '空气和氧气', y: 0.50 },
+      { label: '碳和碳的氧化物', y: 0.665 },
+      { label: '酸碱盐', y: 0.83 }
+    ];
+    var KB_LEFT = [
+      { label: '价类图', y: 0.30 },
+      { label: '有机网络', y: 0.72 }
+    ];
+
+    function drawKnowledge(ctx, w, h, t, hx, hy) {
+      ctx.clearRect(0, 0, w, h);
+      stageAura(ctx, w, h, 'rgba(94,116,255,.22)', 'rgba(70,70,190,.05)');
+      var cx = w * 0.35, cy = h * 0.52;
+      ctx.textBaseline = 'middle';
+      var fontNode = '500 11px ' + FONT;
+      var fontCenter = '600 12px ' + FONT;
+      ctx.font = fontCenter;
+      var rootW = Math.round(ctx.measureText('中考化学').width) + 22;
+      var rootH = 30;
+      var rx0 = cx - rootW / 2, ry0 = cy - rootH / 2;
+
+      function nodePos(n, side) {
+        ctx.font = fontNode;
+        var tw = ctx.measureText(n.label).width;
+        var pw = Math.round(tw) + 18, ph = 22;
+        var x = side === 'r' ? (w * 0.53 - hx * 4) : (w * 0.035 + hx * 4);
+        if (side === 'l') x = Math.max(4, Math.min(x, cx - rootW / 2 - pw - w * 0.08));
+        var y = h * n.y + (side === 'r' ? -hy * 3 : hy * 3);
+        return { x: x, y: y - ph / 2, w: pw, h: ph };
+      }
+
+      function drawLink(x1, y1, x2, y2, phase) {
+        var mx = (x1 + x2) / 2;
+        ctx.strokeStyle = 'rgba(120,170,255,.44)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.bezierCurveTo(mx, y1, mx, y2, x2, y2);
+        ctx.stroke();
+        var u = (t * 0.16 + phase) % 1;
+        var iu = 1 - u;
+        var px = iu * iu * iu * x1 + 3 * iu * iu * u * mx + 3 * iu * u * u * mx + u * u * u * x2;
+        var py = iu * iu * iu * y1 + 3 * iu * iu * u * y1 + 3 * iu * u * u * y2 + u * u * u * y2;
+        ctx.save();
+        ctx.shadowColor = 'rgba(94,234,212,.9)';
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = 'rgba(190,255,245,.95)';
+        ctx.beginPath(); ctx.arc(px, py, 2, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPill(x, y, pw, ph, label, isCenter, pulse) {
+        ctx.save();
+        if (isCenter) {
+          var g = ctx.createLinearGradient(x, y, x + pw, y + ph);
+          g.addColorStop(0, '#2f6feb'); g.addColorStop(1, '#4c8df6');
+          ctx.shadowColor = 'rgba(64,122,255,.65)';
+          ctx.shadowBlur = 14 + pulse * 6;
+          ctx.fillStyle = g;
+        } else {
+          ctx.fillStyle = 'rgba(14,30,58,.92)';
+          ctx.strokeStyle = 'rgba(118,166,255,' + (0.30 + pulse * 0.22).toFixed(3) + ')';
+          ctx.lineWidth = 1;
+        }
+        rrect(ctx, x, y, pw, ph, isCenter ? 8 : 6);
+        ctx.fill();
+        ctx.restore();
+        if (!isCenter) {
+          ctx.strokeStyle = 'rgba(118,166,255,.34)';
+          ctx.lineWidth = 1;
+          rrect(ctx, x + 0.5, y + 0.5, pw - 1, ph - 1, 6);
+          ctx.stroke();
+        }
+        ctx.font = isCenter ? fontCenter : fontNode;
+        ctx.fillStyle = isCenter ? '#ffffff' : 'rgba(222,236,255,.92)';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x + pw / 2, y + ph / 2 + 0.5);
+        ctx.textAlign = 'left';
+      }
+
+      // 连线
+      var leftNodes = KB_LEFT.map(function (n) { return { n: n, box: nodePos(n, 'l') }; });
+      var rightNodes = KB_RIGHT.map(function (n) { return { n: n, box: nodePos(n, 'r') }; });
+      leftNodes.forEach(function (it, i) {
+        drawLink(rx0, cy, it.box.x + it.box.w, it.box.y + it.box.h / 2, 0.2 + i * 0.37);
+      });
+      rightNodes.forEach(function (it, i) {
+        drawLink(rx0 + rootW, cy, it.box.x, it.box.y + it.box.h / 2, i * 0.19);
+      });
+
+      // 分支末端小节点
+      rightNodes.forEach(function (it, i) {
+        var bx = it.box.x + it.box.w;
+        var by = it.box.y + it.box.h / 2;
+        var end = Math.min(w - 6, bx + 10 + (i % 2) * 4);
+        ctx.strokeStyle = 'rgba(120,170,255,.30)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(end, by); ctx.stroke();
+        ctx.fillStyle = 'rgba(125,211,252,.7)';
+        ctx.beginPath(); ctx.arc(end + 2, by, 1.8, 0, TAU); ctx.fill();
+      });
+
+      var rootPulse = 0.5 + 0.5 * Math.sin(t * 1.8);
+      leftNodes.forEach(function (it, i) {
+        drawPill(it.box.x, it.box.y, it.box.w, it.box.h, it.n.label, false, 0.5 + 0.5 * Math.sin(t * 1.6 + i * 1.3));
+      });
+      drawPill(rx0, ry0, rootW, rootH, '中考化学', true, rootPulse);
+      rightNodes.forEach(function (it, i) {
+        drawPill(it.box.x, it.box.y, it.box.w, it.box.h, it.n.label, false, 0.5 + 0.5 * Math.sin(t * 1.6 + i * 0.9));
+      });
+    }
+
+    /* ---------- 调度：可见才画、ResizeObserver、悬停视差 ---------- */
+    var DRAW = { crystal: drawCrystal, molecule: drawMolecule, ptable: drawPtable, knowledge: drawKnowledge };
+    var jobs = [];
+    Array.prototype.forEach.call(document.querySelectorAll('.stage[data-anim]'), function (stage) {
+      var draw = DRAW[stage.getAttribute('data-anim')];
+      var canvas = stage.querySelector('canvas');
+      if (!draw || !canvas) return;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      var job = { stage: stage, canvas: canvas, ctx: ctx, draw: draw, w: 0, h: 0, visible: true, hx: 0, hy: 0, tx: 0, ty: 0 };
+      function fit() {
+        var r = stage.getBoundingClientRect();
+        var cw = Math.round(r.width), ch = Math.round(r.height);
+        if (!cw || !ch || (cw === job.w && ch === job.h)) return;
+        job.w = cw; job.h = ch;
+        canvas.width = Math.round(cw * DPR);
+        canvas.height = Math.round(ch * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        if (reduceMotion) draw(ctx, cw, ch, 0.7, 0, 0);
+      }
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
+      fit();
+      var card = stage.closest('.card');
+      if (card) {
+        card.addEventListener('pointermove', function (e) {
+          var r = stage.getBoundingClientRect();
+          job.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+          job.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+        });
+        card.addEventListener('pointerleave', function () { job.tx = 0; job.ty = 0; });
+      }
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          job.visible = entries[0].isIntersecting;
+        }, { threshold: 0.04 }).observe(stage);
+      }
+      jobs.push(job);
+    });
+
+    if (!jobs.length) return;
+    if (reduceMotion) {
+      jobs.forEach(function (j) { if (j.w && j.h) j.draw(j.ctx, j.w, j.h, 0.7, 0, 0); });
+      window.addEventListener('resize', function () { jobs.forEach(function (j) { if (j.w && j.h) j.draw(j.ctx, j.w, j.h, 0.7, 0, 0); }); });
+      return;
+    }
+    var t0 = performance.now();
+    function frame(now) {
+      var t = (now - t0) / 1000;
+      for (var i = 0; i < jobs.length; i++) {
+        var j = jobs[i];
+        if (!j.visible || !j.w || !j.h) continue;
+        j.hx += (j.tx - j.hx) * 0.08;
+        j.hy += (j.ty - j.hy) * 0.08;
+        j.draw(j.ctx, j.w, j.h, t, j.hx, j.hy);
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
   })();
 </script>
 </body>

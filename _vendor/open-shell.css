@@ -1,0 +1,134 @@
+/* EduDesk-open 专用：4 个演示页顶栏的深浅切换按钮 + APK 平板演示页同款缩放组
+   （只在 open 构建时注入，不改 Win 主工程；缩放组样式取自 EduDesk-Apk/web-overrides/_vendor/apk-shell.css） */
+
+/* ---------- 深浅切换按钮 ---------- */
+html.light .ed-theme-btn .ico-sun { display: none; }
+html:not(.light) .ed-theme-btn .ico-moon { display: none; }
+.ed-theme-btn { white-space: nowrap; }
+
+/* ---------- APK 平板演示页缩放组：[模型/整页] − 100% ＋ ---------- */
+.apk-shell-zoom,
+.apk-shell-zoom button {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text, #1c2536);
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.apk-shell-zoom {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  border: 1px solid var(--line, var(--border, rgba(128, 140, 156, .32)));
+  border-radius: 8px;
+  background: var(--panel-2, var(--card, var(--panel, transparent)));
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.apk-shell-zoom button {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+}
+
+/* 缩放范围滑动开关：模型（Lucide box）/ 整页（Lucide layout-dashboard）二段滑块，放在 − 前 */
+.apk-shell-zoom .apk-shell-zscope {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  margin: 0 4px 0 2px;
+  padding: 1px;
+  border-radius: 6px;
+  background: var(--bg, rgba(128, 140, 156, .14));
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.apk-shell-zscope-thumb {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  bottom: 1px;
+  width: calc(50% - 1px);
+  border-radius: 5px;
+  background: var(--panel, var(--card, #fff));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .22);
+  transition: transform .2s cubic-bezier(.25, .75, .3, 1);
+  pointer-events: none;
+}
+.apk-shell-zscope.is-page .apk-shell-zscope-thumb { transform: translateX(100%); }
+.apk-shell-zoom .apk-shell-zopt {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--sub, var(--text-2, var(--text, inherit)));
+  white-space: nowrap;
+  transition: color .16s ease;
+}
+.apk-shell-zoom .apk-shell-zopt.is-on {
+  color: var(--text, #1c2536);
+  font-weight: 600;
+}
+.apk-shell-zoom .apk-shell-zopt:active { transform: scale(.96); }
+.apk-shell-zoom .apk-shell-zopt-ico { display: inline-flex; align-items: center; }
+.apk-shell-zoom .apk-shell-zopt svg { width: 12px; height: 12px; display: block; pointer-events: none; }
+.apk-shell-zoom .apk-shell-zopt-txt { font-size: 11px; line-height: 1; }
+
+.apk-shell-zoom .apk-shell-zbtn { width: 28px; }
+.apk-shell-zoom .apk-shell-zbtn:hover:not(:disabled) { color: var(--primary, var(--blue, #2f6feb)); }
+.apk-shell-zoom .apk-shell-zbtn:active:not(:disabled) { transform: scale(.92); }
+.apk-shell-zoom .apk-shell-zbtn:disabled { opacity: .35; cursor: default; }
+.apk-shell-zoom .apk-shell-zbtn svg { width: 15px; height: 15px; display: block; pointer-events: none; }
+.apk-shell-zoom .apk-shell-zpct {
+  min-width: 46px;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sub, var(--text-2, var(--text, inherit)));
+  border-left: 1px solid var(--line, var(--border, rgba(128, 140, 156, .25)));
+  border-right: 1px solid var(--line, var(--border, rgba(128, 140, 156, .25)));
+}
+.apk-shell-zoom .apk-shell-zpct.is-zoomed {
+  color: var(--primary, var(--blue, #2f6feb));
+  font-weight: 600;
+}
+
+/* ---------- 顶栏按钮处理（跟 APK 平板一致）----------
+   4 个演示页自带的「全屏显示」按钮隐藏（APK 本身沉浸显示；网页端保留浏览器 F11 即可），
+   顶栏右侧留给主题切换 + 「模型/整页 − 100% ＋」缩放组。 */
+header #actFull,
+header #actFullLine,
+header #full,
+header #p3dFull,
+header #kbFullBtn { display: none !important; }
+
+/* ---------- 窄屏适配（平板竖屏 / 小窗）----------
+   ≤900px：范围开关只留图标（title 仍有完整提示）、主题按钮只留图标。 */
+@media (max-width: 900px) {
+  header .apk-shell-zoom .apk-shell-zopt-txt { display: none; }
+  header .apk-shell-zoom .apk-shell-zopt { padding: 0 5px; }
+  header .apk-shell-zoom .apk-shell-zscope { margin: 0 3px 0 1px; }
+  header .ed-theme-btn .ed-theme-label { display: none; }
+  header .ed-theme-btn { padding: 0 8px; }
+}

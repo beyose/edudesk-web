@@ -157,7 +157,7 @@ def main() -> int:
 
     total_files = 0
     total_bytes = 0
-    skip_parts = {'.git', '.verify', 'node_modules', '__pycache__'}
+    skip_parts = {'.git', '.verify', '.staging', 'node_modules', '__pycache__'}
     for p in ROOT.rglob('*'):
         if p.is_file() and not (skip_parts & set(p.parts)):
             total_files += 1
