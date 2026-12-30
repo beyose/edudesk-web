@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EduDesk 教学演示 · 在线版</title>
-<meta name="description" content="EduDesk 教学演示在线版：晶体结构、三维分子、元素周期表、知识库，4 个可交互 3D 教学演示，浏览器打开即用。">
+<title>EduDesk 教学演示 · Web版</title>
+<meta name="description" content="EduDesk 教学演示 Web版：晶体结构、三维分子、元素周期表、知识库，4 个可交互 3D 教学演示，浏览器打开即用。">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link rel="stylesheet" href="_vendor/theme.css">
 <script>
@@ -270,10 +270,10 @@
 
 <header class="bar">
   <div class="bar-inner">
-    <div class="brand" title="EduDesk 教学演示 · 在线版">
+    <div class="brand" title="EduDesk 教学演示 · Web版">
       <img class="brand-logo" src="assets/logo.svg" alt="EduDesk">
       <span class="brand-name">Edu<em>Desk</em></span>
-      <span class="brand-sub">教学演示 · 在线版</span>
+      <span class="brand-sub">教学演示 · Web版</span>
       <small class="brand-ver">v0.806</small>
     </div>
     <div class="spacer"></div>
@@ -427,14 +427,14 @@
 
   <section class="routes" aria-label="访问线路">
     <h2>访问线路</h2>
-    <p class="route-tip">主站打不开或加载慢时，换一条镜像线路，内容相同；把整行地址发给同事或学生即可。</p>
+    <p class="route-tip">浏览器可直接打开 GitHub Pages 主站；jsDelivr 等 CDN 对 HTML 返回 text/plain（会看到源码），已不再列为入口。把整行地址发给同事或学生即可。</p>
     <ul id="routeList"></ul>
   </section>
 
   <p class="note">页面均为纯静态文件，首次打开后浏览器会缓存。显示异常时请用 Chrome / Edge 刷新一次。</p>
 </main>
 
-<footer>EduDesk v0.806 · 教学演示在线版 ｜ 晶体结构 · 三维分子 · 元素周期表 · 知识库</footer>
+<footer>EduDesk v0.806 · 教学演示 Web版 ｜ 晶体结构 · 三维分子 · 元素周期表 · 知识库</footer>
 
 <script>
   (function () {
@@ -480,10 +480,7 @@
 
   (function () {
     var ROUTES = [
-      { name: '主站 · GitHub Pages', base: 'https://beyose.github.io/edudesk-open/' },
-      { name: '镜像 · jsDelivr Gcore', base: 'https://gcore.jsdelivr.net/gh/beyose/edudesk-open@main/' },
-      { name: '镜像 · jsDelivr TestingCF', base: 'https://testingcf.jsdelivr.net/gh/beyose/edudesk-open@main/' },
-      { name: '镜像 · jsDelivr Fastly（备用）', base: 'https://fastly.jsdelivr.net/gh/beyose/edudesk-open@main/' }
+      { name: '主站 · GitHub Pages', base: 'https://beyose.github.io/edudesk-web/' }
     ];
     var host = location.hostname, path = location.pathname;
     function isCur(base) {

@@ -1,8 +1,18 @@
 # -*- coding: utf-8 -*-
-"""EduDesk-open 专用补丁：给 4 个演示页顶栏注入「浅色 / 深色」切换按钮。
+"""EduDesk-Web 专用补丁：在 APK 演示页产物之上叠加 Web 端浏览器桥接层。
 
-在同步得到的未混淆暂存目录（默认 EduDesk-open/.staging/sites）上操作，
-不改 EduDesk 主工程任何文件；重复运行幂等（已注入则跳过）。
+同步源（只读）：EduDesk-Apk\\app\\src\\main\\assets\\www\\sites
+  —— 已是 Win 主干 + APK web-overrides 叠加后的正式产物：
+     · 4 个演示页已引用 ../_vendor/apk-shell.{css,js}，顶栏合并 / 缩放组 / 隐藏全屏由 APK 脚本接管；
+     · ptable/index.html 已带 <body class="view-3d">（修复首次点击先闪空白周期表）。
+
+本脚本在暂存目录（默认 EduDesk-Web/.staging/sites）上做 Web 差异（幂等）：
+  1) 复制 tools/web/web-shell.{css,js} → _vendor/
+  2) 给 4 个演示页在 theme.css 之后注入 web-shell.css / web-shell.js（早于页面脚本与 apk-shell.js）
+  3) 给 4 个演示页顶栏注入「浅色 / 深色」切换按钮（APK 无此按钮，由系统主题控制）
+  4) 校验 APK 关键修复仍在（apk-shell 引用 / ptable view-3d / 全屏按钮锚点）
+
+不改 Win 主工程、不改 APK 工程；重复运行幂等。
 """
 from __future__ import annotations
 
@@ -14,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STAGE = ROOT / '.staging' / 'sites'
-ASSET_SRC = ROOT / 'tools' / 'open'
+ASSET_SRC = ROOT / 'tools' / 'web'
 
 THEME_BTN = '''<button class="act ed-theme-btn" type="button" data-ed-theme-toggle title="切换深色" aria-label="切换深色">
         <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -23,7 +33,6 @@ THEME_BTN = '''<button class="act ed-theme-btn" type="button" data-ed-theme-togg
       </button>
       '''
 
-# 每个页面：在哪些 <button ...> 之前插入主题按钮（晶体页立体 / 线稿两组操作各一个）
 PAGES = {
     'crystal-lab/index.html': ['<button class="act" id="actFull"', '<button class="act" id="actFullLine"'],
     'molecule/index.html': ['<button class="act" id="full"'],
@@ -31,27 +40,34 @@ PAGES = {
     'knowledge/index.html': ['<button class="act" id="kbFullBtn"'],
 }
 
-LINK_TAG = '<link rel="stylesheet" href="../_vendor/open-shell.css">'
-SCRIPT_TAG = '<script src="../_vendor/open-shell.js"></script>'
+LINK_TAG = '<link rel="stylesheet" href="../_vendor/web-shell.css">'
+SCRIPT_TAG = '<script src="../_vendor/web-shell.js"></script>'
 THEME_LINK_RE = re.compile(r'<link\s+rel="stylesheet"\s+href="\.\./_vendor/theme\.css"\s*/?>')
 
 
 def patch_html(path: Path, anchors: list[str]) -> str:
     html = path.read_text(encoding='utf-8')
     notes = []
-    if 'open-shell.css' not in html:
+
+    if 'apk-shell.js' not in html or 'apk-shell.css' not in html:
+        raise RuntimeError(f'{path}: 缺少 APK apk-shell 引用（同步源应为 EduDesk-Apk assets 产物）')
+    if not re.search(r'<body\b[^>]*\bclass="[^"]*\bview-3d\b', html) and path.parent.name == 'ptable':
+        raise RuntimeError(f'{path}: 缺少 APK 周期表 <body class="view-3d"> 修复')
+
+    if 'web-shell.css' not in html:
         m = THEME_LINK_RE.search(html)
         if not m:
             raise RuntimeError(f'找不到 theme.css 引用: {path}')
         html = html[:m.end()] + '\n  ' + LINK_TAG + html[m.end():]
         notes.append('css')
-    if 'open-shell.js' not in html:
+    if 'web-shell.js' not in html:
         if LINK_TAG in html:
             html = html.replace(LINK_TAG, LINK_TAG + '\n  ' + SCRIPT_TAG, 1)
         else:
             m = THEME_LINK_RE.search(html)
             html = html[:m.end()] + '\n  ' + SCRIPT_TAG + html[m.end():]
         notes.append('js')
+
     if 'data-ed-theme-toggle' not in html:
         for anchor in anchors:
             idx = html.find(anchor)
@@ -59,20 +75,25 @@ def patch_html(path: Path, anchors: list[str]) -> str:
                 raise RuntimeError(f'{path.name}: 找不到注入锚点 {anchor}')
             html = html[:idx] + THEME_BTN + html[idx:]
         notes.append(f'buttons×{len(anchors)}')
+
+    # web-shell 必须早于 apk-shell.js（defer 也按文档顺序，但确保在 head 中先出现）
+    if html.find('web-shell.js') > html.find('apk-shell.js'):
+        raise RuntimeError(f'{path}: web-shell.js 必须位于 apk-shell.js 之前')
+
     path.write_text(html, encoding='utf-8')
     return ','.join(notes) if notes else '已是最新'
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description='给暂存演示页注入 open 端浅色/深色切换按钮')
-    ap.add_argument('--stage', default=str(DEFAULT_STAGE), help='暂存目录（默认 EduDesk-open/.staging/sites）')
+    ap = argparse.ArgumentParser(description='给 APK 演示页暂存产物叠加 Web 端桥接层与主题切换按钮')
+    ap.add_argument('--stage', default=str(DEFAULT_STAGE), help='暂存目录（默认 EduDesk-Web/.staging/sites）')
     args = ap.parse_args()
     stage = Path(args.stage)
     if not stage.is_dir():
-        print(f'[FAIL] 暂存目录不存在: {stage}（先运行 tools/sync_from_edudesk.py）')
+        print(f'[FAIL] 暂存目录不存在: {stage}（先运行 tools/sync_from_apk.py）')
         return 2
 
-    for name in ('open-shell.css', 'open-shell.js'):
+    for name in ('web-shell.css', 'web-shell.js'):
         src = ASSET_SRC / name
         if not src.is_file():
             print(f'[FAIL] 缺少补丁资源: {src}')
@@ -88,7 +109,7 @@ def main() -> int:
             print(f'[FAIL] 缺少页面: {p}')
             return 2
         print(f'  {rel:<28} {patch_html(p, anchors)}')
-    print('[OK] open 端主题切换按钮补丁完成')
+    print('[OK] Web 端桥接层 + 深浅切换按钮补丁完成（保留 APK apk-shell 与 ptable view-3d 修复）')
     return 0
 
 

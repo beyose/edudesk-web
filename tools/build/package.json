@@ -1,9 +1,9 @@
 {
-  "name": "edudesk-open-build",
+  "name": "edudesk-web-build",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "EduDesk-open 发布构建：从 EduDesk\\web\\sites 复制 → 混淆 JS / 压缩 CSS / 精简 HTML",
+  "description": "EduDesk-Web 发布构建：以 APK 端演示页产物为源 → 注入 Web 桥接层 → 混淆 JS / 压缩 CSS / 精简 HTML",
   "scripts": {
     "build": "node build_site.mjs"
   },

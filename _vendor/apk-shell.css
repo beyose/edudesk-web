@@ -1,0 +1,311 @@
+/* ============================================================================
+ * EduDesk APK 分支微调 · 演示页顶栏合并 + 预览区缩放 + 平板隐藏全屏按钮
+ * （web-overrides/_vendor/apk-shell.css）
+ * ----------------------------------------------------------------------------
+ * 作用：把安卓宿主原来的「返回 + 放大缩小」顶栏并进演示页自带 40px 顶栏（Win 主干无此文件）。
+ * 只在 DemoActivity 注入了 window.EduShell 的安卓 WebView 里由 apk-shell.js 创建节点后生效
+ *（手机端 pageUi=0 不注入页内控件，仍用宿主顶栏；Win / Mac / 浏览器直接打开不会引入本文件）。
+ * 尺寸与各页自带 .act 按钮对齐：高 28px、圆角 8px、边框 1px、字号 12px；颜色全部走 theme.css 令牌。
+ * ========================================================================== */
+
+.apk-shell-btn,
+.apk-shell-zoom button {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text, #1c2536);
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* 返回：28×28 圆角方按钮，放在页面顶栏最左、品牌标题之前 */
+.apk-shell-back {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line, var(--border, rgba(128, 140, 156, .32)));
+  border-radius: 8px;
+  background: var(--panel-2, var(--card, var(--panel, transparent)));
+}
+.apk-shell-back:hover { border-color: var(--primary, var(--blue, #2f6feb)); color: var(--primary, var(--blue, #2f6feb)); }
+.apk-shell-back:active { transform: scale(.95); }
+.apk-shell-back svg { width: 16px; height: 16px; display: block; pointer-events: none; }
+
+/* 缩放组：[模型/整页] − 100% ＋，贴页面顶栏最右（在页面原有按钮之后） */
+.apk-shell-zoom {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  border: 1px solid var(--line, var(--border, rgba(128, 140, 156, .32)));
+  border-radius: 8px;
+  background: var(--panel-2, var(--card, var(--panel, transparent)));
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.apk-shell-zoom button {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+}
+
+/* 缩放范围滑动开关：模型（Lucide box）/ 整页（Lucide layout-dashboard）二段滑块，放在 − 前 */
+.apk-shell-zoom .apk-shell-zscope {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  margin: 0 4px 0 2px;
+  padding: 1px;
+  border-radius: 6px;
+  background: var(--bg, rgba(128, 140, 156, .14));
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.apk-shell-zscope-thumb {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  bottom: 1px;
+  width: calc(50% - 1px);
+  border-radius: 5px;
+  background: var(--panel, var(--card, #fff));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .22);
+  transition: transform .2s cubic-bezier(.25, .75, .3, 1);
+  pointer-events: none;
+}
+.apk-shell-zscope.is-page .apk-shell-zscope-thumb { transform: translateX(100%); }
+.apk-shell-zoom .apk-shell-zopt {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--sub, var(--text-2, var(--text, inherit)));
+  white-space: nowrap;
+  transition: color .16s ease;
+}
+.apk-shell-zoom .apk-shell-zopt.is-on {
+  color: var(--text, #1c2536);
+  font-weight: 600;
+}
+.apk-shell-zoom .apk-shell-zopt:active { transform: scale(.96); }
+.apk-shell-zoom .apk-shell-zopt-ico { display: inline-flex; align-items: center; }
+.apk-shell-zoom .apk-shell-zopt svg { width: 12px; height: 12px; display: block; pointer-events: none; }
+.apk-shell-zoom .apk-shell-zopt-txt { font-size: 11px; line-height: 1; }
+
+.apk-shell-zoom .apk-shell-zbtn { width: 28px; }
+.apk-shell-zoom .apk-shell-zbtn:hover:not(:disabled) { color: var(--primary, var(--blue, #2f6feb)); }
+.apk-shell-zoom .apk-shell-zbtn:active:not(:disabled) { transform: scale(.92); }
+.apk-shell-zoom .apk-shell-zbtn:disabled { opacity: .35; cursor: default; }
+.apk-shell-zoom .apk-shell-zbtn svg { width: 15px; height: 15px; display: block; pointer-events: none; }
+.apk-shell-zoom .apk-shell-zpct {
+  min-width: 46px;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sub, var(--text-2, var(--text, inherit)));
+  border-left: 1px solid var(--line, var(--border, rgba(128, 140, 156, .25)));
+  border-right: 1px solid var(--line, var(--border, rgba(128, 140, 156, .25)));
+}
+.apk-shell-zoom .apk-shell-zpct.is-zoomed {
+  color: var(--primary, var(--blue, #2f6feb));
+  font-weight: 600;
+}
+
+/* 顶栏极窄时（手机竖屏外壳不走页内控件，这里只兜底平板极窄窗口）不挤压页面其他按钮 */
+.apk-shell-zoom,
+.apk-shell-back { white-space: nowrap; }
+
+/* 平板端隐藏 4 个演示页自带的「全屏显示」按钮（APK 本身沉浸显示；4 页对应 id 见各页 header） */
+html.apk-root #actFull,
+html.apk-root #actFullLine,
+html.apk-root #full,
+html.apk-root #p3dFull,
+html.apk-root #kbFullBtn { display: none !important; }
+
+/* ============================================================================
+ * v0.713：手机页内顶栏尺寸适配（仅 html.apk-phone，平板完全不受影响）
+ * apk-shell.js 根据 <header> 可用宽度与内容自然宽度算 --apk-s（0.75~1.4）和 --apk-bar-h，
+ * 这里把顶栏及其控件按同一系数等比缩放；页面三栏/两栏结构、正文视口保持原样。
+ * ========================================================================== */
+html.apk-phone header {
+  box-sizing: border-box !important;
+  height: var(--apk-bar-h, 40px) !important;
+  min-height: var(--apk-bar-h, 40px) !important;
+  flex: 0 0 var(--apk-bar-h, 40px) !important;
+  padding: 0 calc(var(--apk-s, 1) * 14px) !important;
+  gap: calc(var(--apk-s, 1) * 8px) !important;
+  white-space: nowrap;
+  overflow: hidden;
+}
+html.apk-phone header > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+html.apk-phone header > .grow,
+html.apk-phone header > .spacer {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+html.apk-phone header .brand {
+  font-size: calc(var(--apk-s, 1) * 16px) !important;
+  letter-spacing: calc(var(--apk-s, 1) * 0.3px) !important;
+}
+html.apk-phone header .brand span,
+html.apk-phone header .brand small {
+  font-size: calc(var(--apk-s, 1) * 11px) !important;
+  margin-left: calc(var(--apk-s, 1) * 6px) !important;
+}
+
+html.apk-phone header .act,
+html.apk-phone header .treset,
+html.apk-phone header .pick,
+html.apk-phone header .q,
+html.apk-phone header .apk-shell-back {
+  height: calc(var(--apk-s, 1) * 28px) !important;
+  font-size: calc(var(--apk-s, 1) * 12px) !important;
+  border-radius: calc(var(--apk-s, 1) * 8px) !important;
+}
+html.apk-phone header .act {
+  padding: 0 calc(var(--apk-s, 1) * 10px) !important;
+  gap: calc(var(--apk-s, 1) * 5px) !important;
+}
+html.apk-phone header .act svg {
+  width: calc(var(--apk-s, 1) * 14px) !important;
+  height: calc(var(--apk-s, 1) * 14px) !important;
+}
+
+html.apk-phone header .seg,
+html.apk-phone header .mode-seg,
+html.apk-phone header .scene-seg {
+  border-radius: calc(var(--apk-s, 1) * 8px) !important;
+}
+html.apk-phone header .seg button,
+html.apk-phone header .mode-seg button,
+html.apk-phone header .scene-seg button {
+  height: calc(var(--apk-s, 1) * 28px) !important;
+  padding: 0 calc(var(--apk-s, 1) * 9px) !important;
+  font-size: calc(var(--apk-s, 1) * 12px) !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+}
+html.apk-phone header .mode-seg,
+html.apk-phone header .scene-seg,
+html.apk-phone header .bar .seg {
+  margin-left: calc(var(--apk-s, 1) * 12px) !important;
+}
+html.apk-phone header .bar .seg + .seg { margin-left: 0 !important; }
+
+html.apk-phone header .pick { padding: 0 calc(var(--apk-s, 1) * 6px) !important; }
+
+/* 周期表：搜索框 / 温度滑条按系数收窄，给顶栏其他控件留出放大空间 */
+html.apk-phone header > .q {
+  flex: 0 0 auto !important;
+  width: calc(var(--apk-s, 1) * 176px) !important;
+  padding: 0 calc(var(--apk-s, 1) * 8px) !important;
+}
+html.apk-phone header .temp { gap: calc(var(--apk-s, 1) * 6px) !important; }
+html.apk-phone header .temp input[type=range] { width: calc(var(--apk-s, 1) * 80px) !important; }
+html.apk-phone header .temp output {
+  min-width: calc(var(--apk-s, 1) * 56px) !important;
+  font-size: calc(var(--apk-s, 1) * 12px) !important;
+}
+html.apk-phone header .unit {
+  font-size: calc(var(--apk-s, 1) * 12px) !important;
+  line-height: calc(var(--apk-s, 1) * 24px) !important;
+  padding: 0 calc(var(--apk-s, 1) * 5px) !important;
+  border-radius: calc(var(--apk-s, 1) * 6px) !important;
+}
+html.apk-phone header .treset {
+  width: calc(var(--apk-s, 1) * 28px) !important;
+  padding: 0 !important;
+}
+html.apk-phone header .treset svg {
+  width: calc(var(--apk-s, 1) * 14px) !important;
+  height: calc(var(--apk-s, 1) * 14px) !important;
+}
+
+/* 知识库：搜索框 + 备注文字 */
+html.apk-phone header .kb-search .q {
+  width: calc(var(--apk-s, 1) * 176px) !important;
+  padding: 0 calc(var(--apk-s, 1) * 8px) 0 calc(var(--apk-s, 1) * 26px) !important;
+}
+html.apk-phone header .kb-search > svg {
+  width: calc(var(--apk-s, 1) * 14px) !important;
+  height: calc(var(--apk-s, 1) * 14px) !important;
+  left: calc(var(--apk-s, 1) * 8px) !important;
+}
+html.apk-phone header .kb-note { font-size: calc(var(--apk-s, 1) * 11px) !important; }
+
+/* 注入的返回 + 缩放组等比放大 */
+html.apk-phone header .apk-shell-back {
+  width: calc(var(--apk-s, 1) * 28px) !important;
+  padding: 0 !important;
+}
+html.apk-phone header .apk-shell-back svg {
+  width: calc(var(--apk-s, 1) * 16px) !important;
+  height: calc(var(--apk-s, 1) * 16px) !important;
+}
+html.apk-phone header .apk-shell-zoom {
+  height: calc(var(--apk-s, 1) * 28px) !important;
+  border-radius: calc(var(--apk-s, 1) * 8px) !important;
+}
+html.apk-phone header .apk-shell-zoom button {
+  height: calc(var(--apk-s, 1) * 26px) !important;
+  font-size: calc(var(--apk-s, 1) * 12px) !important;
+}
+html.apk-phone header .apk-shell-zoom .apk-shell-zscope {
+  height: calc(var(--apk-s, 1) * 24px) !important;
+  margin: 0 calc(var(--apk-s, 1) * 4px) 0 calc(var(--apk-s, 1) * 2px) !important;
+  padding: calc(var(--apk-s, 1) * 1px) !important;
+  border-radius: calc(var(--apk-s, 1) * 6px) !important;
+}
+html.apk-phone header .apk-shell-zscope-thumb {
+  top: calc(var(--apk-s, 1) * 1px) !important;
+  left: calc(var(--apk-s, 1) * 1px) !important;
+  bottom: calc(var(--apk-s, 1) * 1px) !important;
+  width: calc(50% - var(--apk-s, 1) * 1px) !important;
+  border-radius: calc(var(--apk-s, 1) * 5px) !important;
+}
+html.apk-phone header .apk-shell-zoom .apk-shell-zopt {
+  height: calc(var(--apk-s, 1) * 22px) !important;
+  padding: 0 calc(var(--apk-s, 1) * 6px) !important;
+  gap: calc(var(--apk-s, 1) * 3px) !important;
+  font-size: calc(var(--apk-s, 1) * 11px) !important;
+}
+html.apk-phone header .apk-shell-zoom .apk-shell-zopt svg {
+  width: calc(var(--apk-s, 1) * 12px) !important;
+  height: calc(var(--apk-s, 1) * 12px) !important;
+}
+html.apk-phone header .apk-shell-zoom .apk-shell-zopt-txt {
+  font-size: calc(var(--apk-s, 1) * 11px) !important;
+}
+html.apk-phone header .apk-shell-zoom .apk-shell-zbtn { width: calc(var(--apk-s, 1) * 28px) !important; }
+html.apk-phone header .apk-shell-zoom .apk-shell-zbtn svg {
+  width: calc(var(--apk-s, 1) * 15px) !important;
+  height: calc(var(--apk-s, 1) * 15px) !important;
+}
+html.apk-phone header .apk-shell-zoom .apk-shell-zpct {
+  min-width: calc(var(--apk-s, 1) * 46px) !important;
+  padding: 0 calc(var(--apk-s, 1) * 4px) !important;
+}

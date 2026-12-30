@@ -1,8 +1,8 @@
 /**
- * EduDesk-open 发布构建脚本
+ * EduDesk-Web 发布构建脚本
  * ----------------------------------------------------------------------------
- * 源（只读）  E:\key project-fork1\EduDesk\web\sites
- * 输出        E:\key project-fork1\EduDesk-open\{_vendor,crystal-lab,molecule,ptable,knowledge}
+ * 源（只读）  EduDesk-Web\\.staging\\sites（由 tools/sync_from_apk.py 从 EduDesk-Apk assets 同步 + Web 补丁）
+ * 输出        E:\\key project-fork1\\EduDesk-Web\\{_vendor,crystal-lab,molecule,ptable,knowledge}
  *
  * 规则（源码与发布产物分离）：
  *   1. _vendor/ 原样复制（three.js 等第三方库不混淆）。
@@ -15,10 +15,10 @@
  *   6. 不改文件名、不改目录层级，保持相对引用与 importmap 不变。
  *
  * 用法：
- *   cd E:\key project-fork1\EduDesk-open\tools\build
+ *   cd E:\\key project-fork1\\EduDesk-Web\\tools\\build
  *   npm install
  *   npm run build            （或 node build_site.mjs）
- *   node build_site.mjs --src "E:\key project-fork1\EduDesk\web\sites"
+ *   node build_site.mjs --src "E:\\key project-fork1\\EduDesk-Web\\.staging\\sites"
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,7 +29,7 @@ import CleanCSS from 'clean-css';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
-const DEFAULT_SRC = path.resolve(ROOT, '..', 'EduDesk', 'web', 'sites');
+const DEFAULT_SRC = path.resolve(ROOT, '.staging', 'sites');
 const STAGE_SRC = path.resolve(ROOT, '.staging', 'sites');
 const SITE_DIRS = ['_vendor', 'crystal-lab', 'molecule', 'ptable', 'knowledge'];
 const OBF_CONFIG = JSON.parse(fs.readFileSync(path.join(__dirname, 'obf-config.json'), 'utf8'));
@@ -40,7 +40,7 @@ function argValue(name) {
 }
 
 const DEBUG = process.argv.includes('--debug');
-const SRC = path.resolve(argValue('--src') || (fs.existsSync(STAGE_SRC) ? STAGE_SRC : DEFAULT_SRC));
+const SRC = path.resolve(argValue('--src') || DEFAULT_SRC);
 const OUT = path.resolve(argValue('--out') || ROOT);
 
 if (!fs.existsSync(SRC)) {
@@ -278,3 +278,4 @@ for (const s of summary) {
 }
 console.log(`  输出目录: ${OUT}`);
 console.log(`  用时: ${(ms / 1000).toFixed(1)}s`);
+

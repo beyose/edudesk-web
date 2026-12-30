@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""EduDesk-open 在线站体检（只读）。
+"""EduDesk-Web 在线站体检（只读）。
 
 查什么：
   1. 必需文件在不在（入口页、.nojekyll、4 个演示页、three、晶体数据）
   2. 页面里所有相对引用（href/src、importmap、JS import/fetch、CSS url()）能否落到真实文件
-  3. 有没有绝对根路径引用（/xxx，GitHub Pages 子路径 + jsDelivr 镜像下都会 404）
+  3. 有没有绝对根路径引用（/xxx，GitHub Pages 子路径下都会 404）
   4. 有没有宿主机占位域残留（workbench.local / books.local / livebook.local 等）
 
 退出码：0 全过；1 有失败项。
@@ -184,3 +184,4 @@ if __name__ == '__main__':
     except Exception:
         pass
     sys.exit(main())
+

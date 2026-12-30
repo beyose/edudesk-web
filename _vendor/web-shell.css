@@ -1,0 +1,45 @@
+/* ============================================================================
+ * EduDesk-Web 专用补丁（浏览器端，只叠加在 APK 演示页产物上，不改 Win / APK 工程）
+ * ----------------------------------------------------------------------------
+ * Web 端发布口径：EduDesk（Win 主干）→ EduDesk-Apk（web-overrides 叠加）→ EduDesk-Web
+ *   - 4 个演示页的顶栏合并 / 返回按钮 /「模型 ⇄ 整页 − 100% ＋」缩放组 / 隐藏全屏按钮
+ *     全部来自 APK 的 web-overrides/_vendor/apk-shell.{css,js}（随 APK assets 同步进来，原样保留）。
+ *   - 本文件只做两件浏览器侧适配：
+ *       1) 「浅色 / 深色」切换按钮（APK 由手机系统/外壳主题控制，Web 需要页内按钮）；
+ *       2) APK 平板「100% = 80% 缩放」基准：
+ *          APK 平板横屏向页面注入 width=1400 的桌面视口，再整体缩到约 1120 CSS 宽屏宽（1:0.8）。
+ *          Web 端用根元素 CSS zoom 0.8 复现同一效果：布局宽度 = 视口宽 / 0.8（1120px 视口 → 1400px 布局），
+ *          顶栏「100%」即这一适屏基准；整页缩放 100%～400% 在此基础上乘 0.8～3.2。
+ *       3) 4 页自带的「全屏显示」按钮按 APK 始终隐藏（不等 apk-shell.js 注入 apk-root 前也先隐藏，避免闪一下）。
+ * ========================================================================== */
+
+/* APK 平板演示页 100% 基准 = 0.8 倍：布局宽度随根 zoom 自动放大到 视口宽 / 0.8 */
+html { zoom: 0.8; }
+
+/* ---------- 深浅切换按钮（与 4 页 .act 按钮同尺寸） ---------- */
+html.light .ed-theme-btn .ico-sun { display: none; }
+html:not(.light) .ed-theme-btn .ico-moon { display: none; }
+.ed-theme-btn { white-space: nowrap; }
+
+/* ---------- 全屏显示按钮：跟 APK 一致始终隐藏（脚本加载前也隐藏，避免首帧闪现） ---------- */
+header #actFull,
+header #actFullLine,
+header #full,
+header #p3dFull,
+header #kbFullBtn { display: none !important; }
+
+/* ---------- 窄屏：主题按钮只留图标（范围开关的图标化由 apk-shell.css 负责） ---------- */
+@media (max-width: 900px) {
+  header .ed-theme-btn .ed-theme-label { display: none; }
+  header .ed-theme-btn { padding: 0 8px; }
+}
+
+/* ---------- 桌面窄窗兜底（≤700 CSS 宽；触屏手机走 APK 手机口径 width=1240，不命中这里） ----------
+   隐藏品牌文字、页面原操作按钮只留图标、隐藏知识库搜索框，避免注入返回/缩放组后顶栏挤压换行。 */
+@media (max-width: 700px) {
+  header .brand { display: none !important; }
+  header .act { font-size: 0 !important; padding: 0 8px !important; gap: 0 !important; }
+  header .act svg { flex: 0 0 auto; }
+  header .kb-search { display: none !important; }
+  header .kb-note { display: none !important; }
+}
